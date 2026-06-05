@@ -1,4 +1,3 @@
-use crate::models::artifact;
 use crate::whoami;
 use crate::workstation::check::Ecosystem;
 use crate::{AuthN, AuthToken};
@@ -43,22 +42,6 @@ pub fn command() -> Command {
         )
         .subcommand(Command::new("context")
             .about("Switch Organization Contexts")
-            .arg(
-                Arg::new("organization-name")
-                    .long("org")
-                    .short('o')
-                    .required(false)
-                    .action(clap::ArgAction::Set)
-                    .help("The JV Organization Name")
-            )
-            .arg(
-                Arg::new("provider")
-                    .long("provider")
-                    .short('p')
-                    .required(false)
-                    .value_parser(value_parser!(artifact::StorageProvider))
-                    .help("The storage provider to activate for this context.")
-            )
         )
         .subcommand(Command::new("jwt")
             .about("Generate JWTs") 

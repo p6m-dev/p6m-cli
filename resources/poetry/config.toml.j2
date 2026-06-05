@@ -1,2 +1,9 @@
-[repositories.{{ organization_name }}_pypi]
-url = "{{ alt_publishing_url }}"
+{%- for org in org_configs %}
+{%- if org.kind == "artifactory" %}
+[repositories.{{ org.name | replace("-", "_") }}_pypi]
+url = "https://{{ org.hostname }}/artifactory/api/pypi/{{ org.name }}-pypi/"
+{%- elif org.kind == "cloudsmith" %}
+[repositories.{{ org.name | replace("-", "_") }}_pypi]
+url = "https://python.cloudsmith.io/p6m-dev/{{ org.name }}/"
+{%- endif %}
+{% endfor %}

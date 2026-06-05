@@ -2,60 +2,48 @@
 <settings xsi:schemaLocation="http://maven.apache.org/SETTINGS/1.2.0 http://maven.apache.org/xsd/settings-1.2.0.xsd" xmlns="http://maven.apache.org/SETTINGS/1.2.0"
     xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
   <servers>
+    {% for org in org_configs %}
+    {% if org.kind == "artifactory" %}
     <server>
+      <id>{{ org.name }}-release</id>
       <username>{{ artifactory_username }}</username>
       <password>{{ artifactory_identity_token }}</password>
-      <id>central</id>
     </server>
     <server>
+      <id>{{ org.name }}-snapshot</id>
       <username>{{ artifactory_username }}</username>
       <password>{{ artifactory_identity_token }}</password>
-      <id>snapshots</id>
     </server>
+    {% elif org.kind == "cloudsmith" %}
     <server>
+      <id>{{ org.name }}</id>
       <username>{{ cloudsmith_username }}</username>
       <password>{{ cloudsmith_api_key }}</password>
-      <id>cloudsmith</id>
     </server>
+    {% endif %}
+    {% endfor %}
   </servers>
   <profiles>
     <profile>
+      <id>p6m</id>
       <repositories>
+        {% for org in org_configs %}
+        {% if org.kind == "artifactory" %}
         <repository>
           <snapshots>
             <enabled>false</enabled>
           </snapshots>
-          <id>central</id>
-          <name>{{ organization_name }}-libs-release</name>
-          <url>https://p6m.jfrog.io/artifactory/{{ organization_name }}-libs-release</url>
+          <id>{{ org.name }}-release</id>
+          <name>{{ org.name }}-libs-release</name>
+          <url>https://{{ org.hostname }}/artifactory/{{ org.name }}-libs-release</url>
         </repository>
         <repository>
           <snapshots />
-          <id>snapshots</id>
-          <name>{{ organization_name }}-libs-snapshot</name>
-          <url>https://p6m.jfrog.io/artifactory/{{ organization_name }}-libs-snapshot</url>
+          <id>{{ org.name }}-snapshot</id>
+          <name>{{ org.name }}-libs-snapshot</name>
+          <url>https://{{ org.hostname }}/artifactory/{{ org.name }}-libs-snapshot</url>
         </repository>
-      </repositories>
-      <pluginRepositories>
-        <pluginRepository>
-          <snapshots>
-            <enabled>false</enabled>
-          </snapshots>
-          <id>central</id>
-          <name>{{ organization_name }}-libs-release</name>
-          <url>https://p6m.jfrog.io/artifactory/{{ organization_name }}-libs-release</url>
-        </pluginRepository>
-        <pluginRepository>
-          <snapshots />
-          <id>snapshots</id>
-          <name>{{ organization_name }}-libs-snapshot</name>
-          <url>https://p6m.jfrog.io/artifactory/{{ organization_name }}-libs-snapshot</url>
-        </pluginRepository>
-      </pluginRepositories>
-      <id>artifactory</id>
-    </profile>
-    <profile>
-      <repositories>
+        {% elif org.kind == "cloudsmith" %}
         <repository>
           <releases>
             <enabled>true</enabled>
@@ -63,12 +51,31 @@
           <snapshots>
             <enabled>true</enabled>
           </snapshots>
-          <id>cloudsmith</id>
-          <name>{{ organization_name }}-maven</name>
-          <url>https://maven.cloudsmith.io/p6m-dev/{{ organization_name }}/</url>
+          <id>{{ org.name }}</id>
+          <name>{{ org.name }}-maven</name>
+          <url>https://maven.cloudsmith.io/p6m-dev/{{ org.name }}/</url>
         </repository>
+        {% endif %}
+        {% endfor %}
       </repositories>
       <pluginRepositories>
+        {% for org in org_configs %}
+        {% if org.kind == "artifactory" %}
+        <pluginRepository>
+          <snapshots>
+            <enabled>false</enabled>
+          </snapshots>
+          <id>{{ org.name }}-release</id>
+          <name>{{ org.name }}-libs-release</name>
+          <url>https://{{ org.hostname }}/artifactory/{{ org.name }}-libs-release</url>
+        </pluginRepository>
+        <pluginRepository>
+          <snapshots />
+          <id>{{ org.name }}-snapshot</id>
+          <name>{{ org.name }}-libs-snapshot</name>
+          <url>https://{{ org.hostname }}/artifactory/{{ org.name }}-libs-snapshot</url>
+        </pluginRepository>
+        {% elif org.kind == "cloudsmith" %}
         <pluginRepository>
           <releases>
             <enabled>true</enabled>
@@ -76,15 +83,16 @@
           <snapshots>
             <enabled>true</enabled>
           </snapshots>
-          <id>cloudsmith</id>
-          <name>{{ organization_name }}-maven</name>
-          <url>https://maven.cloudsmith.io/p6m-dev/{{ organization_name }}/</url>
+          <id>{{ org.name }}</id>
+          <name>{{ org.name }}-maven</name>
+          <url>https://maven.cloudsmith.io/p6m-dev/{{ org.name }}/</url>
         </pluginRepository>
+        {% endif %}
+        {% endfor %}
       </pluginRepositories>
-      <id>cloudsmith</id>
     </profile>
   </profiles>
   <activeProfiles>
-    <activeProfile>{{ active_storage }}</activeProfile>
+    <activeProfile>p6m</activeProfile>
   </activeProfiles>
 </settings>

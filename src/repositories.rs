@@ -475,9 +475,8 @@ pub(crate) fn create_octocrab() -> Result<Octocrab, Error> {
 }
 
 #[async_trait::async_trait]
-trait OctocrabExtensions {
+pub(crate) trait OctocrabExtensions {
     async fn list_orgs(&self) -> octocrab::Result<Page<Organization>>;
-    // async fn create_repo(&self, org: String, repo: String) -> octocrab::Result<()>;
     async fn create_org_repo(&self, repository: &OrgRepository) -> octocrab::Result<()>;
 }
 

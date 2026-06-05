@@ -1,3 +1,11 @@
-[http-basic.{{ organization_name }}_pypi]
-username = "{{ username }}"
-password = "{{ password }}"
+{%- for org in org_configs %}
+{%- if org.kind == "artifactory" %}
+[http-basic.{{ org.name | replace("-", "_") }}_pypi]
+username = "{{ artifactory_username }}"
+password = "{{ artifactory_identity_token }}"
+{%- elif org.kind == "cloudsmith" %}
+[http-basic.{{ org.name | replace("-", "_") }}_pypi]
+username = "{{ cloudsmith_username }}"
+password = "{{ cloudsmith_api_key }}"
+{%- endif %}
+{% endfor %}

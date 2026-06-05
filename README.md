@@ -35,16 +35,17 @@ p6m --version
 
 Some commands rely on environment variables being set in your shell:
 
-For Artifactory-related commands (`p6m context`), you need the following set:
+For `p6m context`, you need all of the following set:
 
 ```shell
-ARTIFACTORY_USERNAME         # your e-mail address
-ARTIFACTORY_IDENTITY_TOKEN   # Generate an Identity Token in Artifactory ("Edit Settings" menu option)
+GITHUB_TOKEN             # Generate a classic Personal Access Token in your Github account
+ARTIFACTORY_USERNAME     # your e-mail address
+ARTIFACTORY_IDENTITY_TOKEN  # Generate an Identity Token in Artifactory ("Edit Settings" menu option)
 ```
 
-For Github-related command (`p6m repos`), you need the follow set:
+For `p6m repos`, you need the following set:
 
-```shell 
+```shell
 GITHUB_TOKEN  # Generate a classic Personal Access Token in your Github account
 ```
 
@@ -97,16 +98,12 @@ The `prune` subcommand only considers directories with a `.git` folder, presents
 
 ### Changing Contexts
 
-_Make sure you have configured your `ARTIFACTORY_USERNAME` & `ARTIFACTORY_IDENTITY_TOKEN` environment variable, before using these commands._
+_Make sure you have configured `GITHUB_TOKEN`, `ARTIFACTORY_USERNAME`, and `ARTIFACTORY_IDENTITY_TOKEN` before using this command._
 
-When changing between organizations, you may need to change local configuration to work specifically with that organization.
-
-For example, you may need to change your `~/.m2/settings.xml` to pull artifacts from your organization.  You can easily do so by executing the following command:
+`p6m context` auto-discovers all your GitHub organizations, detects the storage provider for each from org-level GitHub Actions variables, and writes local tool configs (`~/.m2/settings.xml`, `~/.npmrc`, Poetry, Cargo) for all orgs at once.
 
 ```shell
-p6m context # From within an organization within ~/orgs
-# or
-p6m context --org p6m-example  # From anywhere
+p6m context
 ```
 
 ### Looking up Resources
