@@ -1,9 +1,9 @@
 {%- for org in org_configs %}
-{%- if org.kind == "artifactory" %}
+{%- if org.provider.Artifactory %}
 [repositories.{{ org.name | replace("-", "_") }}_pypi]
-url = "https://{{ org.hostname }}/artifactory/api/pypi/{{ org.name }}-pypi/"
-{%- elif org.kind == "cloudsmith" %}
+url = "https://{{ org.provider.Artifactory }}/artifactory/api/pypi/{{ org.name }}-pypi/"
+{%- elif org.provider.Cloudsmith %}
 [repositories.{{ org.name | replace("-", "_") }}_pypi]
-url = "https://python.cloudsmith.io/{{ org.cloudsmith_org }}/{{ org.name }}/"
+url = "https://python.cloudsmith.io/{{ org.provider.Cloudsmith }}/{{ org.name }}/"
 {%- endif %}
 {% endfor %}

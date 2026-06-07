@@ -3,7 +3,7 @@
     xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
   <servers>
     {% for org in org_configs %}
-    {% if org.kind == "artifactory" %}
+    {% if org.provider.Artifactory %}
     <server>
       <id>{{ org.name }}-release</id>
       <username>{{ artifactory_username }}</username>
@@ -14,7 +14,7 @@
       <username>{{ artifactory_username }}</username>
       <password>{{ artifactory_identity_token }}</password>
     </server>
-    {% elif org.kind == "cloudsmith" %}
+    {% elif org.provider.Cloudsmith %}
     <server>
       <id>{{ org.name }}</id>
       <username>{{ cloudsmith_username }}</username>
@@ -28,22 +28,22 @@
       <id>p6m</id>
       <repositories>
         {% for org in org_configs %}
-        {% if org.kind == "artifactory" %}
+        {% if org.provider.Artifactory %}
         <repository>
           <snapshots>
             <enabled>false</enabled>
           </snapshots>
           <id>{{ org.name }}-release</id>
           <name>{{ org.name }}-libs-release</name>
-          <url>https://{{ org.hostname }}/artifactory/{{ org.name }}-libs-release</url>
+          <url>https://{{ org.provider.Artifactory }}/artifactory/{{ org.name }}-libs-release</url>
         </repository>
         <repository>
           <snapshots />
           <id>{{ org.name }}-snapshot</id>
           <name>{{ org.name }}-libs-snapshot</name>
-          <url>https://{{ org.hostname }}/artifactory/{{ org.name }}-libs-snapshot</url>
+          <url>https://{{ org.provider.Artifactory }}/artifactory/{{ org.name }}-libs-snapshot</url>
         </repository>
-        {% elif org.kind == "cloudsmith" %}
+        {% elif org.provider.Cloudsmith %}
         <repository>
           <releases>
             <enabled>true</enabled>
@@ -53,29 +53,29 @@
           </snapshots>
           <id>{{ org.name }}</id>
           <name>{{ org.name }}-maven</name>
-          <url>https://maven.cloudsmith.io/{{ org.cloudsmith_org }}/{{ org.name }}/</url>
+          <url>https://maven.cloudsmith.io/{{ org.provider.Cloudsmith }}/{{ org.name }}/</url>
         </repository>
         {% endif %}
         {% endfor %}
       </repositories>
       <pluginRepositories>
         {% for org in org_configs %}
-        {% if org.kind == "artifactory" %}
+        {% if org.provider.Artifactory %}
         <pluginRepository>
           <snapshots>
             <enabled>false</enabled>
           </snapshots>
           <id>{{ org.name }}-release</id>
           <name>{{ org.name }}-libs-release</name>
-          <url>https://{{ org.hostname }}/artifactory/{{ org.name }}-libs-release</url>
+          <url>https://{{ org.provider.Artifactory }}/artifactory/{{ org.name }}-libs-release</url>
         </pluginRepository>
         <pluginRepository>
           <snapshots />
           <id>{{ org.name }}-snapshot</id>
           <name>{{ org.name }}-libs-snapshot</name>
-          <url>https://{{ org.hostname }}/artifactory/{{ org.name }}-libs-snapshot</url>
+          <url>https://{{ org.provider.Artifactory }}/artifactory/{{ org.name }}-libs-snapshot</url>
         </pluginRepository>
-        {% elif org.kind == "cloudsmith" %}
+        {% elif org.provider.Cloudsmith %}
         <pluginRepository>
           <releases>
             <enabled>true</enabled>
@@ -85,7 +85,7 @@
           </snapshots>
           <id>{{ org.name }}</id>
           <name>{{ org.name }}-maven</name>
-          <url>https://maven.cloudsmith.io/{{ org.cloudsmith_org }}/{{ org.name }}/</url>
+          <url>https://maven.cloudsmith.io/{{ org.provider.Cloudsmith }}/{{ org.name }}/</url>
         </pluginRepository>
         {% endif %}
         {% endfor %}

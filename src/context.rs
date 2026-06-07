@@ -6,7 +6,6 @@ use base64::{engine, Engine};
 use clap::ArgMatches;
 use log::{info, warn};
 use minijinja::render;
-use serde::Serialize;
 use tokio::fs;
 
 use crate::models::artifact::StorageProvider;
@@ -25,44 +24,10 @@ macro_rules! new_file_with_content {
     };
 }
 
+#[derive(serde::Serialize)]
 struct OrgConfig {
     name: String,
     provider: StorageProvider,
-}
-
-impl OrgConfig {
-    fn hostname(&self) -> &str {
-        match &self.provider {
-            StorageProvider::Artifactory(h) => h,
-            StorageProvider::Cloudsmith(_) => "",
-        }
-    }
-
-    fn cloudsmith_org(&self) -> &str {
-        match &self.provider {
-            StorageProvider::Artifactory(_) => "",
-            StorageProvider::Cloudsmith(org) => org,
-        }
-    }
-
-    fn kind(&self) -> &str {
-        match &self.provider {
-            StorageProvider::Artifactory(_) => "artifactory",
-            StorageProvider::Cloudsmith(_) => "cloudsmith",
-        }
-    }
-}
-
-impl Serialize for OrgConfig {
-    fn serialize<S: serde::Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
-        use serde::ser::SerializeStruct;
-        let mut s = serializer.serialize_struct("OrgConfig", 4)?;
-        s.serialize_field("name", &self.name)?;
-        s.serialize_field("hostname", self.hostname())?;
-        s.serialize_field("cloudsmith_org", self.cloudsmith_org())?;
-        s.serialize_field("kind", self.kind())?;
-        s.end()
-    }
 }
 
 #[derive(serde::Deserialize)]
