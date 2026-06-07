@@ -5,7 +5,7 @@
 @{{ org.name }}:registry=https://{{ org.hostname }}/artifactory/api/npm/{{ org.name }}-npm/
 //{{ org.hostname }}/artifactory/api/npm/{{ org.name }}-npm/:{{ artifactory_auth_config }}
 {%- elif org.kind == "cloudsmith" %}
-@{{ org.name }}:registry=https://npm.cloudsmith.io/p6m-dev/{{ org.name }}/
-//npm.cloudsmith.io/p6m-dev/{{ org.name }}/:{{ cloudsmith_auth_config }}
+@{{ org.name }}:registry=https://npm.cloudsmith.io/{{ org.cloudsmith_org }}/{{ org.name }}/
+//npm.cloudsmith.io/{{ org.cloudsmith_org }}/{{ org.name }}/:{{ cloudsmith_auth_config }}
 {%- endif %}
 {% endfor %}

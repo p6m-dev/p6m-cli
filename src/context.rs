@@ -33,7 +33,15 @@ struct OrgConfig {
 impl OrgConfig {
     fn hostname(&self) -> &str {
         match &self.provider {
-            StorageProvider::Artifactory(h) | StorageProvider::Cloudsmith(h) => h,
+            StorageProvider::Artifactory(h) => h,
+            StorageProvider::Cloudsmith(_) => "",
+        }
+    }
+
+    fn cloudsmith_org(&self) -> &str {
+        match &self.provider {
+            StorageProvider::Artifactory(_) => "",
+            StorageProvider::Cloudsmith(org) => org,
         }
     }
 
@@ -48,9 +56,10 @@ impl OrgConfig {
 impl Serialize for OrgConfig {
     fn serialize<S: serde::Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
         use serde::ser::SerializeStruct;
-        let mut s = serializer.serialize_struct("OrgConfig", 3)?;
+        let mut s = serializer.serialize_struct("OrgConfig", 4)?;
         s.serialize_field("name", &self.name)?;
         s.serialize_field("hostname", self.hostname())?;
+        s.serialize_field("cloudsmith_org", self.cloudsmith_org())?;
         s.serialize_field("kind", self.kind())?;
         s.end()
     }

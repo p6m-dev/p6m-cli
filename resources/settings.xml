@@ -53,7 +53,7 @@
           </snapshots>
           <id>{{ org.name }}</id>
           <name>{{ org.name }}-maven</name>
-          <url>https://maven.cloudsmith.io/p6m-dev/{{ org.name }}/</url>
+          <url>https://maven.cloudsmith.io/{{ org.cloudsmith_org }}/{{ org.name }}/</url>
         </repository>
         {% endif %}
         {% endfor %}
@@ -85,7 +85,7 @@
           </snapshots>
           <id>{{ org.name }}</id>
           <name>{{ org.name }}-maven</name>
-          <url>https://maven.cloudsmith.io/p6m-dev/{{ org.name }}/</url>
+          <url>https://maven.cloudsmith.io/{{ org.cloudsmith_org }}/{{ org.name }}/</url>
         </pluginRepository>
         {% endif %}
         {% endfor %}

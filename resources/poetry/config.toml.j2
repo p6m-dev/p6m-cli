@@ -4,6 +4,6 @@
 url = "https://{{ org.hostname }}/artifactory/api/pypi/{{ org.name }}-pypi/"
 {%- elif org.kind == "cloudsmith" %}
 [repositories.{{ org.name | replace("-", "_") }}_pypi]
-url = "https://python.cloudsmith.io/p6m-dev/{{ org.name }}/"
+url = "https://python.cloudsmith.io/{{ org.cloudsmith_org }}/{{ org.name }}/"
 {%- endif %}
 {% endfor %}
