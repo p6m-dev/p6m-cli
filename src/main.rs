@@ -5,6 +5,7 @@ mod auth0;
 mod cli;
 mod completions;
 mod context;
+mod credentials;
 mod jwt;
 mod logging;
 mod login;

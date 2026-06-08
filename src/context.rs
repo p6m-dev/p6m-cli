@@ -5,9 +5,10 @@ use anyhow::Error;
 use base64::{engine, Engine};
 use clap::ArgMatches;
 use log::{info, warn};
-use minijinja::render;
+use minijinja::{context, render, Environment};
 use tokio::fs;
 
+use crate::credentials::{resolve, CredentialStore, RegistryCredentials};
 use crate::models::artifact::StorageProvider;
 use crate::repositories::{create_octocrab, OctocrabExtensions};
 
@@ -28,6 +29,22 @@ macro_rules! new_file_with_content {
 struct OrgConfig {
     name: String,
     provider: StorageProvider,
+    credentials: OrgCredentials,
+}
+
+#[derive(serde::Serialize)]
+struct OrgCredentials {
+    username: String,
+    token: String,
+}
+
+impl From<RegistryCredentials> for OrgCredentials {
+    fn from(creds: RegistryCredentials) -> Self {
+        Self {
+            username: creds.username,
+            token: creds.token,
+        }
+    }
 }
 
 #[derive(serde::Deserialize)]
@@ -35,7 +52,12 @@ struct GithubVariable {
     value: String,
 }
 
-pub async fn execute(_matches: &ArgMatches) -> Result<(), Error> {
+/// Artifactory instance backing the shared `@p6m` platform registry.
+const PLATFORM_REGISTRY_URL: &str = "p6m.jfrog.io";
+
+pub async fn execute(matches: &ArgMatches) -> Result<(), Error> {
+    let reauth = matches.get_flag("reauth");
+
     let client = create_octocrab()?;
 
     let first_page = client.list_orgs().await?;
@@ -46,8 +68,8 @@ pub async fn execute(_matches: &ArgMatches) -> Result<(), Error> {
         .filter(|org| org.login != "p6m-dev")
         .collect::<Vec<_>>();
 
-    let mut org_configs: Vec<OrgConfig> = Vec::new();
-
+    // Discover each org's storage provider.
+    let mut discovered: Vec<(String, StorageProvider)> = Vec::new();
     for org in orgs {
         let org_name = &org.login;
 
@@ -64,17 +86,49 @@ pub async fn execute(_matches: &ArgMatches) -> Result<(), Error> {
         };
 
         if let Some(provider) = provider {
-            org_configs.push(OrgConfig {
-                name: org_name.to_ascii_lowercase(),
-                provider: provider.clone(),
-            });
             info!("storage provider found for org {org_name}; {provider}");
+            discovered.push((org_name.to_ascii_lowercase(), provider));
         } else {
             warn!("No storage provider found for org {org_name}; skipping");
         }
     }
 
-    set_context(&org_configs).await
+    let mut store = CredentialStore::load()?;
+
+    // Resolve credentials once per unique provider (and once for the platform registry),
+    // prompting on a cache miss or when --reauth is given. Deduplicating first ensures
+    // --reauth re-prompts each registry only once even when multiple orgs share it.
+    let platform_provider = StorageProvider::Artifactory(PLATFORM_REGISTRY_URL.to_string());
+    let platform_credentials: OrgCredentials =
+        resolve(&mut store, &platform_provider, reauth)?.into();
+
+    let mut resolved: Vec<(StorageProvider, RegistryCredentials)> = Vec::new();
+    for (_, provider) in &discovered {
+        if resolved.iter().any(|(p, _)| p == provider) {
+            continue;
+        }
+        let creds = resolve(&mut store, provider, reauth)?;
+        resolved.push((provider.clone(), creds));
+    }
+
+    let org_configs: Vec<OrgConfig> = discovered
+        .into_iter()
+        .map(|(name, provider)| {
+            let credentials = resolved
+                .iter()
+                .find(|(p, _)| *p == provider)
+                .map(|(_, c)| c.clone())
+                .expect("provider resolved above")
+                .into();
+            OrgConfig {
+                name,
+                provider,
+                credentials,
+            }
+        })
+        .collect();
+
+    set_context(&org_configs, &platform_credentials).await
 }
 
 async fn probe_github_variable(
@@ -101,57 +155,11 @@ async fn probe_github_variable(
     }
 }
 
-async fn set_context(org_configs: &[OrgConfig]) -> Result<(), Error> {
-    let has_artifactory = org_configs
-        .iter()
-        .any(|o| matches!(o.provider, StorageProvider::Artifactory(_)));
-    let has_cloudsmith = org_configs
-        .iter()
-        .any(|o| matches!(o.provider, StorageProvider::Cloudsmith(_)));
-
-    let artifactory_username = if has_artifactory {
-        std::env::var("ARTIFACTORY_USERNAME")
-            .map_err(|_| Error::msg("ARTIFACTORY_USERNAME environment variable must be set."))?
-    } else {
-        String::new()
-    };
-    let artifactory_identity_token = if has_artifactory {
-        std::env::var("ARTIFACTORY_IDENTITY_TOKEN").map_err(|_| {
-            Error::msg("ARTIFACTORY_IDENTITY_TOKEN environment variable must be set.")
-        })?
-    } else {
-        String::new()
-    };
-    let cloudsmith_username = if has_cloudsmith {
-        std::env::var("CLOUDSMITH_USERNAME")
-            .map_err(|_| Error::msg("CLOUDSMITH_USERNAME environment variable must be set."))?
-    } else {
-        String::new()
-    };
-    let cloudsmith_api_key = if has_cloudsmith {
-        std::env::var("CLOUDSMITH_API_KEY")
-            .map_err(|_| Error::msg("CLOUDSMITH_API_KEY environment variable must be set."))?
-    } else {
-        String::new()
-    };
-
-    let b64engine = engine::general_purpose::STANDARD;
-    let artifactory_auth_config = if has_artifactory {
-        let encoded = b64engine
-            .encode(format!("{}:{}", artifactory_username, artifactory_identity_token).as_bytes());
-        format!("_auth={}", encoded)
-    } else {
-        String::new()
-    };
-    let cloudsmith_auth_config = if has_cloudsmith {
-        format!("_authToken={}", cloudsmith_api_key)
-    } else {
-        String::new()
-    };
-
+async fn set_context(
+    org_configs: &[OrgConfig],
+    platform_credentials: &OrgCredentials,
+) -> Result<(), Error> {
     let home_dir = dirs::home_dir().ok_or(Error::msg("Unable to obtain home directory path"))?;
-
-    let platform_registry_url = "p6m.jfrog.io";
 
     // Maven
 
@@ -161,29 +169,27 @@ async fn set_context(org_configs: &[OrgConfig]) -> Result<(), Error> {
     new_file_with_content!(
         m2_dir,
         "settings.xml",
-        render!(
-            include_str!("../resources/settings.xml"),
-            org_configs,
-            artifactory_username,
-            artifactory_identity_token,
-            cloudsmith_username,
-            cloudsmith_api_key,
-        )
+        render!(include_str!("../resources/settings.xml"), org_configs,)
     );
 
     // NPM
+    //
+    // npmrc needs base64-encoded basic-auth strings, so it renders through a dedicated
+    // Environment with a custom `b64encode` filter rather than the `render!` macro.
 
-    new_file_with_content!(
-        home_dir,
-        ".npmrc",
-        render!(
-            include_str!("../resources/npmrc"),
+    let mut npm_env = Environment::new();
+    npm_env.add_filter("b64encode", |value: String| {
+        engine::general_purpose::STANDARD.encode(value.as_bytes())
+    });
+    let npmrc = npm_env.render_str(
+        include_str!("../resources/npmrc"),
+        context! {
             org_configs,
-            platform_registry_url,
-            artifactory_auth_config,
-            cloudsmith_auth_config,
-        )
-    );
+            platform_registry_url => PLATFORM_REGISTRY_URL,
+            platform_credentials,
+        },
+    )?;
+    new_file_with_content!(home_dir, ".npmrc", npmrc);
 
     // Python
 
@@ -218,10 +224,6 @@ async fn set_context(org_configs: &[OrgConfig]) -> Result<(), Error> {
         render!(
             include_str!("../resources/poetry/auth.toml.j2"),
             org_configs,
-            artifactory_username,
-            artifactory_identity_token,
-            cloudsmith_username,
-            cloudsmith_api_key,
         )
     );
 
@@ -248,8 +250,6 @@ async fn set_context(org_configs: &[OrgConfig]) -> Result<(), Error> {
         render!(
             include_str!("../resources/cargo/credentials.toml.j2"),
             org_configs,
-            artifactory_identity_token,
-            cloudsmith_api_key,
         )
     );
 

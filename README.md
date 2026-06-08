@@ -35,13 +35,17 @@ p6m --version
 
 Some commands rely on environment variables being set in your shell:
 
-For `p6m context`, you need all of the following set:
+For `p6m context`, you need the following set:
 
 ```shell
-GITHUB_TOKEN             # Generate a classic Personal Access Token in your Github account
-ARTIFACTORY_USERNAME     # your e-mail address
-ARTIFACTORY_IDENTITY_TOKEN  # Generate an Identity Token in Artifactory ("Edit Settings" menu option)
+GITHUB_TOKEN  # Generate a classic Personal Access Token in your Github account
 ```
+
+Registry credentials are no longer supplied via environment variables. `p6m context`
+prompts for each registry's username and token the first time it encounters that
+registry and caches them in `~/.p6m/registry-credentials.toml` (created with `0600`
+permissions). Subsequent runs reuse the cached values. Use `--reauth` to re-prompt and
+overwrite the cache.
 
 For `p6m repos`, you need the following set:
 
@@ -98,12 +102,17 @@ The `prune` subcommand only considers directories with a `.git` folder, presents
 
 ### Changing Contexts
 
-_Make sure you have configured `GITHUB_TOKEN`, `ARTIFACTORY_USERNAME`, and `ARTIFACTORY_IDENTITY_TOKEN` before using this command._
+_Make sure you have configured `GITHUB_TOKEN` before using this command._
 
 `p6m context` auto-discovers all your GitHub organizations, detects the storage provider for each from org-level GitHub Actions variables, and writes local tool configs (`~/.m2/settings.xml`, `~/.npmrc`, Poetry, Cargo) for all orgs at once.
 
+The first time it sees a given registry it prompts for that registry's credentials and caches them in `~/.p6m/registry-credentials.toml`; later runs reuse the cache.
+
 ```shell
 p6m context
+
+# Re-prompt for and overwrite cached registry credentials
+p6m context --reauth
 ```
 
 ### Looking up Resources

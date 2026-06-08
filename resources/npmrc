@@ -1,11 +1,11 @@
 @p6m:registry=https://{{ platform_registry_url }}
-//{{ platform_registry_url }}:{{ artifactory_auth_config }}
+//{{ platform_registry_url }}:_auth={{ (platform_credentials.username ~ ":" ~ platform_credentials.token) | b64encode }}
 {%- for org in org_configs %}
 {%- if org.provider.Artifactory %}
 @{{ org.name }}:registry=https://{{ org.provider.Artifactory }}/artifactory/api/npm/{{ org.name }}-npm/
-//{{ org.provider.Artifactory }}/artifactory/api/npm/{{ org.name }}-npm/:{{ artifactory_auth_config }}
+//{{ org.provider.Artifactory }}/artifactory/api/npm/{{ org.name }}-npm/:_auth={{ (org.credentials.username ~ ":" ~ org.credentials.token) | b64encode }}
 {%- elif org.provider.Cloudsmith %}
 @{{ org.name }}:registry=https://npm.cloudsmith.io/{{ org.provider.Cloudsmith }}/{{ org.name }}/
-//npm.cloudsmith.io/{{ org.provider.Cloudsmith }}/{{ org.name }}/:{{ cloudsmith_auth_config }}
+//npm.cloudsmith.io/{{ org.provider.Cloudsmith }}/{{ org.name }}/:_authToken={{ org.credentials.token }}
 {%- endif %}
 {% endfor %}

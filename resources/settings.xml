@@ -6,19 +6,19 @@
     {% if org.provider.Artifactory %}
     <server>
       <id>{{ org.name }}-release</id>
-      <username>{{ artifactory_username }}</username>
-      <password>{{ artifactory_identity_token }}</password>
+      <username>{{ org.credentials.username }}</username>
+      <password>{{ org.credentials.token }}</password>
     </server>
     <server>
       <id>{{ org.name }}-snapshot</id>
-      <username>{{ artifactory_username }}</username>
-      <password>{{ artifactory_identity_token }}</password>
+      <username>{{ org.credentials.username }}</username>
+      <password>{{ org.credentials.token }}</password>
     </server>
     {% elif org.provider.Cloudsmith %}
     <server>
       <id>{{ org.name }}</id>
-      <username>{{ cloudsmith_username }}</username>
-      <password>{{ cloudsmith_api_key }}</password>
+      <username>{{ org.credentials.username }}</username>
+      <password>{{ org.credentials.token }}</password>
     </server>
     {% endif %}
     {% endfor %}
