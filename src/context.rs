@@ -1,12 +1,15 @@
 #[cfg(target_os = "windows")]
 use std::path::PathBuf;
+use std::sync::Arc;
 
 use anyhow::Error;
 use base64::{engine, Engine};
 use clap::ArgMatches;
+use itertools::Itertools;
 use log::{info, warn};
 use minijinja::{context, render, Environment};
 use tokio::fs;
+use tokio::task::JoinSet;
 
 use crate::credentials::{resolve, CredentialStore, RegistryCredentials};
 use crate::models::artifact::StorageProvider;
@@ -58,7 +61,7 @@ const PLATFORM_REGISTRY_URL: &str = "p6m.jfrog.io";
 pub async fn execute(matches: &ArgMatches) -> Result<(), Error> {
     let reauth = matches.get_flag("reauth");
 
-    let client = create_octocrab()?;
+    let client = Arc::new(create_octocrab()?);
 
     let first_page = client.list_orgs().await?;
     let orgs = client
@@ -69,29 +72,17 @@ pub async fn execute(matches: &ArgMatches) -> Result<(), Error> {
         .collect::<Vec<_>>();
 
     // Discover each org's storage provider.
-    let mut discovered: Vec<(String, StorageProvider)> = Vec::new();
+    let mut tasks = JoinSet::new();
     for org in orgs {
-        let org_name = &org.login;
-
-        let provider = if let Some(h) =
-            probe_github_variable(&client, org_name, "P6M_ARTIFACTORY_HOSTNAME").await
-        {
-            Some(StorageProvider::Artifactory(h))
-        } else if let Some(h) =
-            probe_github_variable(&client, org_name, "ARTIFACTORY_HOSTNAME").await
-        {
-            Some(StorageProvider::Artifactory(h))
-        } else {
-            None
-        };
-
-        if let Some(provider) = provider {
-            info!("storage provider found for org {org_name}; {provider}");
-            discovered.push((org_name.to_ascii_lowercase(), provider));
-        } else {
-            warn!("No storage provider found for org {org_name}; skipping");
-        }
+        tasks.spawn(discover_storage_provider(client.clone(), org.login));
     }
+
+    let discovered = tasks
+        .join_all()
+        .await
+        .iter()
+        .filter_map(|x| x.clone())
+        .collect_vec();
 
     let mut store = CredentialStore::load()?;
 
@@ -131,6 +122,28 @@ pub async fn execute(matches: &ArgMatches) -> Result<(), Error> {
     set_context(&org_configs, &platform_credentials).await
 }
 
+async fn discover_storage_provider(
+    client: Arc<octocrab::Octocrab>,
+    org_name: String,
+) -> Option<(String, StorageProvider)> {
+    if let Some(h) =
+        probe_github_variable(&client, org_name.as_str(), "P6M_ARTIFACTORY_HOSTNAME").await
+    {
+        let provider = StorageProvider::Artifactory(h);
+        info!("storage provider found for org {org_name}; {provider}");
+        Some((org_name.to_ascii_lowercase(), provider))
+    } else if let Some(h) =
+        probe_github_variable(&client, org_name.as_str(), "ARTIFACTORY_HOSTNAME").await
+    {
+        let provider = StorageProvider::Artifactory(h);
+        info!("storage provider found for org {org_name}; {provider}");
+        Some((org_name.to_ascii_lowercase(), provider))
+    } else {
+        warn!("No storage provider found for org {org_name}; skipping");
+        None
+    }
+}
+
 async fn probe_github_variable(
     client: &octocrab::Octocrab,
     org: &str,
@@ -160,6 +173,8 @@ async fn set_context(
     platform_credentials: &OrgCredentials,
 ) -> Result<(), Error> {
     let home_dir = dirs::home_dir().ok_or(Error::msg("Unable to obtain home directory path"))?;
+
+    // TODO: The different files can be created in parallel.
 
     // Maven
 
