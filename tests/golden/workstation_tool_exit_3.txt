@@ -1,0 +1,39 @@
+exit: 0
+--- stdout
+
+🔍 Checking Archetect
+	🔴 Archetect is required, but was not found on the PATH
+
+	   See: https://developer.p6m.dev/docs/workstation/core/archetect/#installation
+
+🔍 Checking Archetect Configuration
+	🔴 Archetect is not configured correctly for your environment.
+
+	   See: https://developer.p6m.dev/docs/workstation/core/archetect/#configuration
+
+🔍 Checking Git
+	🔴 Git is required, but was not found on the PATH
+
+	   See: https://developer.p6m.dev/docs/workstation/core/scm/#git
+
+🔍 Checking Git User Name and Email
+	🔴 Git User Name or Email is empty.  Archetypes may use your Git
+User Name and Email to answer questions about code authorship.
+
+	Execute the following command to configure git:
+
+	git config --global user.name "<your name>"
+	git config --global user.email "<your email>"
+
+🔍 Checking Docker
+	🔴 Docker was found, but returned an unexpected Status Code: 3
+
+	   See: https://developer.p6m.dev/docs/workstation/core/docker/
+
+🔍 Checking Artifact Management Tokens
+	🔴 ARTIFACTORY_USERNAME and/or ARTIFACTORY_IDENTITY_TOKEN environment variables have not been set correctly.
+
+	   See: https://developer.p6m.dev/docs/workstation/core/artifacts
+
+--- stderr
+

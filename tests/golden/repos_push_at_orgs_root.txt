@@ -1,0 +1,6 @@
+exit: 1
+--- stdout
+
+--- stderr
+ERROR: You must be within an organization or repository within ~/orgs/ for this command to work.
+

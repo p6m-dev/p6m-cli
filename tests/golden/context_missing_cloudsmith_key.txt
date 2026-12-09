@@ -1,0 +1,6 @@
+exit: 1
+--- stdout
+
+--- stderr
+ERROR: CLOUDSMITH_API_KEY environment variable must be set.
+

@@ -1,0 +1,6 @@
+exit: 0
+--- stdout
+
+--- stderr
+INFO: No local checkout for acme; nothing to prune.
+

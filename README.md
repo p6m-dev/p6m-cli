@@ -14,16 +14,14 @@ Only available as a direct download for now.
 
 ### MacOS / Linux
 
-<!-- @christiannuss-ybor: 2024-10-07: commented out since we don't have the tap set up yet
-## Intall using brew
+Install using brew:
 
 ```sh
 brew install p6m-dev/tap/p6m
 p6m --version
 ```
 
-Also available through direct download
--->
+Also available through direct download.
 
 ## Install from source code
 ```sh
@@ -72,10 +70,11 @@ From any directory, you can specify which organization to pull repos from:
 p6m repos pull --org p6m-example  # Pulls all p6m-example repos to ~/orgs/p6m-example 
 ```
 
-Pull only new repositories.  Do not pull existing repos:
+By default, `pull` clones only repositories that are missing locally; repositories you already have are left alone.
+Add `--all` (`-a`) to also update (`git pull`) the repositories that already exist locally:
 
 ```shell
-p6m repos pull --new  # Only pull new repos 
+p6m repos pull --all  # Clone missing repos and git-pull existing ones
 ```
 
 Pull and also prune local repos that no longer exist on GitHub (interactive selection):
@@ -148,11 +147,41 @@ You can automate configuration of your AWS SSO profiles and credentials to Kuber
 * Azure subcommand requires installation of the [Azure CLI](https://learn.microsoft.com/en-us/cli/azure/install-azure-cli)
 
 ```shell
-p6m sso # Runs both aws and azure subcommands
+p6m sso # Runs the auth0 subcommand
 
 p6m sso aws # Replaces your ~/.aws/config and updates ~/.kube/config with entries for EKS clusters.
 
 p6m sso azure # updates ~/.kube/config with entries for AKS clusters.
 ```
+
+### Shell Completions
+
+`p6m completions <shell>` prints a completion script for `bash`, `elvish`, `fish`, `powershell` or `zsh` on standard output.
+A note that it is generating them goes to standard error, so redirecting standard output captures only the script.
+
+Install it for your shell:
+
+```shell
+# bash
+mkdir -p ~/.local/share/bash-completion/completions
+p6m completions bash > ~/.local/share/bash-completion/completions/p6m
+
+# zsh: then add `fpath=(~/.zfunc $fpath)` before `compinit` in ~/.zshrc
+mkdir -p ~/.zfunc
+p6m completions zsh > ~/.zfunc/_p6m
+
+# fish
+p6m completions fish > ~/.config/fish/completions/p6m.fish
+
+# elvish
+p6m completions elvish >> ~/.config/elvish/rc.elv
+
+# powershell
+p6m completions powershell >> $PROFILE
+```
+
+Open a new shell to pick up the completions.
+
+<!-- Spec: PrintCompletions, CliShell (draft). See docs/cli.md. -->
 
 [p6m binaries azure bin]: https://naxpublicstuffs.blob.core.windows.net/binaries?comp=list&restype=container

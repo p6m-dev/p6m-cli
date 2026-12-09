@@ -1,0 +1,6 @@
+exit: 1
+--- stdout
+
+--- stderr
+ERROR: Please run `<p6m> whoami -o k8s-auth --org org_123` in an interactive session.
+

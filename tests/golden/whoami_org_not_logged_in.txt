@@ -1,0 +1,6 @@
+exit: 1
+--- stdout
+
+--- stderr
+ERROR: Unknown organizatization: Please run `p6m login` before acquiring an organization token.
+

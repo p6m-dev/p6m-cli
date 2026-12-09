@@ -5,7 +5,7 @@ If you do not have the Rust Toolchain, be sure to [install that first][rust site
 If installation says you need to update your Rust version, [check here for instructions][install rust].
 
 ```shell
-cargo install --force --git ssh://git@github.com/p6m-run/p6m-cli.git p6m
+cargo install --force --git ssh://git@github.com/p6m-dev/p6m-cli.git p6m
 ```
 
 ## Releasing a new version

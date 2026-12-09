@@ -1,0 +1,6 @@
+exit: 1
+--- stdout
+
+--- stderr
+ERROR: Please re-run `p6m login`: Please run `<p6m> login` in an interactive session.
+

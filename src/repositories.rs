@@ -4,12 +4,11 @@ use inquire::{Confirm, MultiSelect};
 use log::{error, info, warn};
 use octocrab::models::orgs::Organization;
 use octocrab::{Octocrab, Page};
-use serde::Serialize;
 use std::process::Stdio;
 use tokio::fs;
 use tokio::process::Command;
 
-use crate::models::git::{org_directory, GithubLevel, Repository};
+use crate::models::git::{org_directory, GithubLevel, OrgRepository, Repository};
 
 pub async fn execute(matches: &ArgMatches) -> Result<(), Error> {
     match matches.subcommand() {
@@ -87,6 +86,7 @@ async fn pull_organization(
         .await?;
 
     let repos = client.all_pages(repos_first_page).await?;
+    let mut failures = 0;
 
     for repo in &repos {
         let repository = Repository::new(org_name, &repo.name);
@@ -115,11 +115,13 @@ async fn pull_organization(
                                 repository.local_path()
                             );
                             error!("Error cloning {:?}: Code {}. Try running command directly for more detailed error message. {}", repository.local_path(), code, cmd);
+                            failures += 1;
                         }
                         _ => {}
                     },
                     Err(err) => {
                         error!("Error cloning {:?}: {}", repository.local_path(), err);
+                        failures += 1;
                     }
                 }
             }
@@ -138,11 +140,13 @@ async fn pull_organization(
                     Ok(code) => match code.code() {
                         Some(code) if code != 0 => {
                             error!("Error pulling {:?}: Code {}", repository.local_path(), code);
+                            failures += 1;
                         }
                         _ => {}
                     },
                     Err(err) => {
                         error!("Error pulling {:?}: {}", repository.local_path(), err);
+                        failures += 1;
                     }
                 }
             }
@@ -151,6 +155,15 @@ async fn pull_organization(
 
     if prune_flag {
         prune_organization(client, org_name, dry_run).await?;
+    }
+
+    if failures > 0 {
+        return Err(Error::msg(format!(
+            "{} of {} repositories in {} failed to clone or pull",
+            failures,
+            repos.len(),
+            org_name
+        )));
     }
 
     Ok(())
@@ -178,21 +191,21 @@ async fn push(matches: &ArgMatches) -> Result<(), Error> {
             .filter(|repo| all || !repo.has_path(".git"))
             .collect::<Vec<Repository>>();
 
-        if let Ok(selected_repositories) = MultiSelect::new("Repos to push:", repos)
-            .with_page_size(25)
-            .prompt()
-        {
-            let confirmed = Confirm::new("Are you sure you want to push these directories?")
-                .with_default(false)
-                .prompt()?;
-
-            if confirmed {
-                for repository in selected_repositories {
-                    push_repository(&repository, dry_run).await?;
-                }
-            }
-        } else {
+        if repos.is_empty() {
             info!("No repositories to push");
+            return Ok(());
+        }
+        let selected_repositories = MultiSelect::new("Repos to push:", repos)
+            .with_page_size(25)
+            .prompt()?;
+        let confirmed = Confirm::new("Are you sure you want to push these directories?")
+            .with_default(false)
+            .prompt()?;
+
+        if confirmed {
+            for repository in selected_repositories {
+                push_repository(&repository, dry_run).await?;
+            }
         }
     } else {
         return Err(Error::msg("You must be within an organization or repository within ~/orgs/ for this command to work."));
@@ -300,7 +313,7 @@ async fn prune(matches: &ArgMatches) -> Result<(), Error> {
         }
     };
 
-    prune_organization(&client, &org_name, false).await
+    prune_organization(&client, &org_name, matches.get_flag("dry-run")).await
 }
 
 async fn prune_organization(client: &Octocrab, org_name: &str, dry_run: bool) -> Result<(), Error> {
@@ -326,14 +339,33 @@ async fn prune_organization(client: &Octocrab, org_name: &str, dry_run: bool) ->
         .map(|r| r.name.to_lowercase())
         .collect();
 
-    let stale: Vec<Repository> = organization
+    let stale = stale_repositories(&organization, &remote)?;
+    remove_stale(org_name, stale, dry_run).await
+}
+
+/// The local checkouts under an organization's folder that GitHub no longer lists.
+fn stale_repositories(
+    organization: &crate::models::git::Organization,
+    remote: &std::collections::HashSet<String>,
+) -> Result<Vec<Repository>, Error> {
+    Ok(organization
         .repositories()?
         .filter(|r| r.has_path(".git"))
         .filter(|r| !remote.contains(&r.name().to_lowercase()))
-        .collect();
+        .collect())
+}
 
+/// Removes stale checkouts after asking. A dry run only lists them and asks nothing.
+async fn remove_stale(org_name: &str, stale: Vec<Repository>, dry_run: bool) -> Result<(), Error> {
     if stale.is_empty() {
         info!("No stale local repos in {}.", org_name);
+        return Ok(());
+    }
+
+    if dry_run {
+        for repo in &stale {
+            warn!("Would remove {}", repo.local_path().display());
+        }
         return Ok(());
     }
 
@@ -379,14 +411,20 @@ async fn prune_organization(client: &Octocrab, org_name: &str, dry_run: bool) ->
         return Ok(());
     }
 
+    let mut failures = 0;
     for repo in selected {
         warn!("Removing {}", repo.local_path().display());
-        if dry_run {
-            continue;
-        }
         if let Err(err) = fs::remove_dir_all(repo.local_path()).await {
             error!("Failed to remove {}: {}", repo.local_path().display(), err);
+            failures += 1;
         }
+    }
+
+    if failures > 0 {
+        return Err(Error::msg(format!(
+            "{} stale repositories in {} could not be removed",
+            failures, org_name
+        )));
     }
 
     Ok(())
@@ -425,25 +463,28 @@ async fn delete(matches: &ArgMatches) -> Result<(), Error> {
                 let repos = organization.repositories()?
                     .collect::<Vec<Repository>>();
 
-                if let Ok(selected_repositories) = MultiSelect::new("Remote repos to delete:", repos)
+                let selected_repositories = MultiSelect::new("Remote repos to delete:", repos)
                     .with_page_size(20)
-                    .prompt() {
-                    let confirmed = Confirm::new("Are you sure you want to delete these remote repositories?")
-                        .with_default(false)
-                        .prompt()?;
+                    .prompt()?;
+                let confirmed = Confirm::new("Are you sure you want to delete these remote repositories?")
+                    .with_default(false)
+                    .prompt()?;
 
-                    if confirmed {
-                        for repository in selected_repositories {
-                            warn!("Deleting {}", repository.org_path().github_url());
-                            if !dry_run {
-                                match octocrab.repos(repository.organization().name().to_string(), repository.name().to_string())
-                                    .delete()
-                                    .await {
-                                    Ok(_) => {}
-                                    Err(err) => warn!("{}", err)
-                                }
+                if confirmed {
+                    let mut failures = 0;
+                    for repository in selected_repositories {
+                        warn!("Deleting {}", repository.org_path().github_url());
+                        if !dry_run {
+                            if let Err(err) = octocrab.repos(repository.organization().name().to_string(), repository.name().to_string())
+                                .delete()
+                                .await {
+                                error!("Failed to delete {}: {}", repository.org_path().github_url(), err);
+                                failures += 1;
                             }
                         }
+                    }
+                    if failures > 0 {
+                        return Err(Error::msg(format!("{} repositories could not be deleted", failures)));
                     }
                 }
             }
@@ -456,19 +497,19 @@ async fn delete(matches: &ArgMatches) -> Result<(), Error> {
 
 fn allow_deletes(org_path: &GithubLevel) -> bool {
     match org_path {
-        GithubLevel::Organization(organization) => {
-            organization.name().contains("example") || organization.name().contains("playstation")
-        }
+        GithubLevel::Organization(organization) => organization.name().contains("example"),
         GithubLevel::Repository(repository) => repository.organization().name().contains("example"),
         _ => false,
     }
 }
 
 pub(crate) fn create_octocrab() -> Result<Octocrab, Error> {
-    let token = std::env::var("GITHUB_TOKEN").context(
-        "GITHUB_TOKEN env variable must be set with a classic personal token.\n\n
-            See {DOCS_PREFIX}:",
-    )?;
+    let token = std::env::var("GITHUB_TOKEN").with_context(|| {
+        format!(
+            "GITHUB_TOKEN env variable must be set with a classic personal token. See {}",
+            crate::workstation::check::DOCS_PREFIX
+        )
+    })?;
 
     let client = Octocrab::builder().personal_token(token).build()?;
     Ok(client)
@@ -509,25 +550,23 @@ impl OctocrabExtensions for Octocrab {
     }
 }
 
-#[derive(Clone, Eq, PartialOrd, PartialEq, Ord, Serialize)]
-pub struct OrgRepository {
-    org: String,
-    name: String,
-    private: bool,
-    has_wiki: bool,
-    has_issues: bool,
-    visibility: String,
-}
+#[cfg(test)]
+mod tests {
+    use super::*;
 
-impl From<Repository> for OrgRepository {
-    fn from(value: Repository) -> Self {
-        OrgRepository {
-            org: value.organization().name().to_string(),
-            name: value.name().to_string(),
-            private: false,
-            has_wiki: false,
-            has_issues: false,
-            visibility: "private".to_string(),
-        }
+    /// A dry run never deletes: it lists the stale checkouts and asks nothing (Q13).
+    #[tokio::test]
+    async fn dry_run_prune_removes_nothing() {
+        let home = std::env::temp_dir().join(format!("p6m-prune-dry-run-{}", std::process::id()));
+        std::env::set_var("HOME", &home);
+        let repo = Repository::new("acme", "gone");
+        std::fs::create_dir_all(repo.local_path().join(".git")).unwrap();
+
+        remove_stale("acme", vec![repo.clone()], true)
+            .await
+            .unwrap();
+
+        assert!(repo.local_path().join(".git").exists());
+        std::fs::remove_dir_all(&home).ok();
     }
 }

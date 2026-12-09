@@ -5,7 +5,7 @@ use kube::config::{
     self, AuthInfo, Cluster, ExecConfig, Kubeconfig, NamedAuthInfo, NamedCluster, NamedContext,
     Preferences,
 };
-use log::{debug, info, warn};
+use log::{debug, error, info};
 
 use crate::{
     auth::{TokenRepository, TryReason},
@@ -14,15 +14,8 @@ use crate::{
     App, AuthToken,
 };
 
-pub async fn configure_auth0(
-    environment: &P6mEnvironment,
-    organization: Option<&String>,
-) -> Result<(), Error> {
+pub async fn configure_auth0(environment: &P6mEnvironment) -> Result<(), Error> {
     let mut token_repository = TokenRepository::new(&environment.auth_n, &environment.auth_dir)?;
-
-    if let Some(organization) = organization {
-        token_repository.with_organization(organization)?;
-    }
 
     token_repository
         .try_refresh(&TryReason::SsoCommand)
@@ -47,6 +40,7 @@ pub async fn configure_auth0(
 
     let kube_apps = apps.contain_scope("login:kubernetes");
 
+    let mut failures = 0;
     for app in kube_apps.clone() {
         let (kubeconfig, name) = generate_kubeconfig(&app, &email)
             .await
@@ -57,9 +51,17 @@ pub async fn configure_auth0(
                 info!("auth0: update-kubectx: {}", update_res);
             }
             Err(err) => {
-                warn!("auth0: unable to update kubeconfig: {}", err);
+                error!("auth0: unable to update kubeconfig: {}", err);
+                failures += 1;
             }
         };
+    }
+
+    if failures > 0 {
+        return Err(Error::msg(format!(
+            "unable to update kubeconfig for {} application(s)",
+            failures
+        )));
     }
 
     Ok(())

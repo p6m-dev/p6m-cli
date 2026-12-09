@@ -1,0 +1,240 @@
+-- allium: 3
+-- The CLI shell: what every p6m command shares (architecture/README.md,
+-- "How it's built"). Externally visible behavior
+-- only (ADR 0012): global flags, the state folder, --version, how errors and
+-- logs are reported, and p6m completions. During the import each is
+-- described as the code does it today (answer #119). The
+-- detail sentences were accepted in architecture revision 13.
+
+use "./context.allium" as context
+
+------------------------------------------------------------
+-- Entities
+------------------------------------------------------------
+
+-- The shells p6m completions writes completions for.
+enum Shell { bash | elvish | fish | powershell | zsh }
+
+------------------------------------------------------------
+-- Config
+------------------------------------------------------------
+
+config {
+    -- The exit status of a usage error (a bad flag, value or subcommand).
+    usage_exit_status: Integer = 2
+    -- The exit status when a command panics.
+    panic_exit_status: Integer = 101
+}
+
+------------------------------------------------------------
+-- Contracts
+------------------------------------------------------------
+
+-- The completion script for one shell. The code decides its text.
+contract Completions {
+    script: (shell: Shell) -> String
+}
+
+------------------------------------------------------------
+-- Rules
+------------------------------------------------------------
+
+-- Work order 26 (thing to fix #7): only the commands that keep sign-in
+-- tokens create the state folder (README.md accepted in architecture
+-- revision 18).
+--
+-- keeps_tokens is true for p6m login, p6m whoami, p6m sso auth0 and plain
+-- p6m sso, and false for every other command.
+--
+-- example: a token command makes the state folder
+--   given: ~/.p6m doesn't exist
+--   when: the developer runs p6m login, p6m whoami, p6m sso auth0 or p6m sso
+--   then: ~/.p6m exists afterwards, and ~/.p6m-dev doesn't
+--
+-- (StateFolderCreated makes ~/.p6m-dev when development is true, else ~/.p6m.)
+--
+-- example: development mode
+--   given: ~/.p6m-dev doesn't exist
+--   when: the developer runs p6m --dev whoami
+--   then: ~/.p6m-dev is created instead, and "Using development environment" is printed on stdout before anything else
+
+rule StateFolderFirst {
+    when: DeveloperRunsCommand(developer, dev, keeps_tokens)
+    requires: keeps_tokens
+    ensures: StateFolderCreated(developer: developer, development: dev)
+
+    lock: draft
+    modeled: no
+    from: "The tool keeps its own state in `~/.p6m`. A hidden development mode points it at the platform's development environment instead, with its state in `~/.p6m-dev`."
+    from: "The tool keeps the resulting tokens under `~/.p6m/auth`, with a directory for each organization and each application, and refreshes them when they expire."
+    from: "Only the commands that keep sign-in tokens in the state folder (`~/.p6m`, or `~/.p6m-dev` with the hidden `--dev` flag) create it: `login`, `whoami` and `sso auth0` (plain `sso` too)."
+}
+
+-- example: other commands leave it alone
+--   given: ~/.p6m doesn't exist
+--   when: the developer runs p6m completions bash, p6m jwt insecure, or p6m --dev jwt insecure
+--   then: neither ~/.p6m nor ~/.p6m-dev exists afterwards
+--
+-- example: help comes before
+--   when: the developer runs p6m --help
+--   then: no state folder is created
+
+rule StateFolderLeftAlone {
+    when: DeveloperRunsCommand(developer, dev, keeps_tokens)
+    requires: not keeps_tokens
+    ensures: NoStateFolderCreated(developer: developer)
+
+    lock: draft
+    modeled: no
+    from: "The tool keeps its own state in `~/.p6m`. A hidden development mode points it at the platform's development environment instead, with its state in `~/.p6m-dev`."
+    from: "No other command creates it, not even `completions`."
+    from: "`--help` exits before any of this."
+}
+
+-- example: the development notice
+--   when: the developer runs any command with --dev, such as p6m --dev jwt insecure
+--   then: "Using development environment" is printed on stdout before the command's own output
+
+rule DevNotice {
+    when: DeveloperRunsCommand(developer, dev, keeps_tokens)
+    ensures: DevNoticePrinted(developer: developer, printed: dev, text: "Using development environment")
+
+    lock: draft
+    modeled: no
+    from: "With `--dev` the tool prints `Using development environment` on standard output before any command runs."
+    from: "`--help` exits before any of this."
+}
+
+-- example: the state folder can't be made
+--   given: ~/.p6m is a file, not a folder
+--   when: the developer runs p6m whoami (or login, sso auth0, plain sso)
+--   then: it reports an ERROR line, exits with error_exit_status (1), and signs nothing in
+--
+-- example: no effect on other commands
+--   given: ~/.p6m is a file, not a folder
+--   when: the developer runs p6m jwt insecure
+--   then: the command runs as usual
+
+rule StateFolderFails {
+    when: StateFolderCreationFailed(developer)
+    ensures: ErrorReported(developer: developer, exit_status: context/config.error_exit_status)
+    ensures: CommandStopped(developer: developer)
+
+    lock: draft
+    modeled: no
+    from: "An error is reported as one `ERROR: ` line, its causes joined by `: `, and the tool exits 1."
+    from: "If one of them can't, it reports an error and stops."
+}
+
+-- example: an error with causes
+--   given: GITHUB_TOKEN isn't set
+--   when: the developer runs p6m repos pull
+--   then: stderr holds one line starting "ERROR: ", the error and its causes joined by ": ", and the exit status is 1
+--
+-- example: no command
+--   when: the developer runs p6m with no arguments
+--   then: stderr holds "ERROR: No command given" and the exit status is 1
+
+rule ErrorReporting {
+    when: CommandFailed(developer, error)
+    ensures: ErrorLinePrinted(developer: developer, stream: "stderr", prefix: "ERROR: ", text: error)
+    ensures: Exited(developer: developer, status: context/config.error_exit_status)
+
+    lock: draft
+    modeled: no
+    from: "An error is printed once, at the top, as a single message that carries its chain of causes."
+    from: "An error is reported as one `ERROR: ` line, its causes joined by `: `, and the tool exits 1."
+    from: "`p6m` with no command is an error too, not help."
+}
+
+-- example: a usage error
+--   when: the developer runs p6m completions tcsh, or p6m purge with no subcommand
+--   then: the usage error or help is printed on stderr and the exit status is 2
+
+rule UsageErrorExit {
+    when: UsageErrorFound(developer)
+    ensures: Exited(developer: developer, status: usage_exit_status)
+
+    lock: draft
+    modeled: no
+    from: "Only a usage error (exit 2), `--help` and `--version` (exit 0) and a panic (exit 101) differ."
+}
+
+-- example: a panic
+--   when: a command panics (a bug: no command is meant to panic, and p6m workstation setup no longer does)
+--   then: the exit status is 101
+
+rule PanicExit {
+    when: CommandPanicked(developer)
+    ensures: Exited(developer: developer, status: panic_exit_status)
+
+    lock: draft
+    modeled: no
+    from: "Only a usage error (exit 2), `--help` and `--version` (exit 0) and a panic (exit 101) differ."
+}
+
+-- example: logs on stderr
+--   given: ~/.m2/repository/com/example doesn't exist
+--   when: the developer runs p6m -v purge maven com.example
+--   then: stderr holds the line WARN: Maven cache directory does not exist: ..., and stdout is empty
+
+rule LogOutput {
+    when: MessageLogged(developer, level, text)
+    ensures: LogLinePrinted(developer: developer, stream: "stderr", level: level, text: text)
+
+    lock: draft
+    modeled: no
+    from: "Every log message goes to standard error, prefixed with its level, such as `ERROR: ` or `WARN: `."
+}
+
+-- example: the version
+--   when: the developer runs p6m --version
+--   then: stdout holds a space and the version number, such as " 0.10.1", and the exit status is 0
+
+rule PrintVersion {
+    when: DeveloperAsksVersion(developer)
+    ensures: VersionPrinted(developer: developer, text: " " + version)
+
+    lock: draft
+    modeled: no
+    from: "`p6m --version` prints the version number alone, after a space."
+}
+
+-- example: bash completions
+--   when: the developer runs p6m completions bash
+--   then: stdout holds Completions.script(bash), and stderr says it is generating them
+
+rule PrintCompletions {
+    when: DeveloperAsksCompletions(developer, shell)
+    ensures: CompletionsPrinted(developer: developer, stream: "stdout", text: Completions.script(shell))
+
+    lock: draft
+    modeled: no
+    from: "`p6m completions <shell>` prints shell completions for bash, elvish, fish, powershell or zsh on standard output."
+}
+
+------------------------------------------------------------
+-- Surfaces
+------------------------------------------------------------
+
+surface CliShell {
+    facing developer: context/Developer
+
+    exposes:
+        developer.directory
+
+    provides:
+        DeveloperRunsCommand(developer, dev, keeps_tokens)
+        DeveloperAsksVersion(developer)
+        DeveloperAsksCompletions(developer, shell)
+
+    @guarantee CommandLine
+        -- p6m [-v|--verbose ...] [--dev] <command>, with -v and --dev
+        -- accepted on every command; --dev is hidden from help.
+        -- p6m --version; p6m completions bash|elvish|fish|powershell|zsh.
+
+    lock: draft
+    modeled: no
+    from: "It parses the command line, sets up its environment and runs one command."
+    from: "`-v` (`--verbose`) works on every command and, repeated, shows more detail."
+}

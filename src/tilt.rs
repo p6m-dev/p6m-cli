@@ -39,7 +39,7 @@ async fn generate(_matches: &ArgMatches) -> Result<(), Error> {
                 .map(|repo| repo.name().to_owned())
                 .collect::<Vec<String>>();
 
-            if applications.is_empty() {
+            if !applications.is_empty() {
                 let tiltfile_contents =
                     render!(include_str!("../resources/Tiltfile"), applications);
                 let mut tiltfile_path = organization.local_path();
@@ -50,7 +50,7 @@ async fn generate(_matches: &ArgMatches) -> Result<(), Error> {
                     organization.local_path()
                 );
             } else {
-                warn!("No applications selected. Titlefile not written")
+                warn!("No applications selected. Tiltfile not written")
             }
         }
     }

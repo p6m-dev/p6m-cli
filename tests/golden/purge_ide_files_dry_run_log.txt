@@ -1,0 +1,10 @@
+exit: Some(0)
+--- stdout
+
+--- stderr
+INFO: Removing ./.idea
+INFO: Removing ./.settings
+INFO: Removing ./a.iml
+INFO: Removing ./sub/.idea
+INFO: Removing ./sub/b.iml
+WARN: Dry Run: No files will be deleted...

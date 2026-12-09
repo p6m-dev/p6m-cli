@@ -53,7 +53,7 @@ pub async fn configure_aws() -> Result<(), Error> {
 
     let empty_aws_config = render!(include_str!("../../resources/aws_config"));
     create_or_replace_file(aws_config_file_path.clone().to_str(), &empty_aws_config)
-        .expect("Unable to overwrite ~/.aws/config");
+        .map_err(|err| Error::msg(format!("Unable to overwrite ~/.aws/config: {}", err)))?;
 
     let config = aws_config::from_env()
         .region(Region::new(POORLY_HARDCODED_REGION))
@@ -100,7 +100,7 @@ pub async fn configure_aws() -> Result<(), Error> {
         account_role_vector
     );
     create_or_replace_file(aws_config_file_path.clone().to_str(), &content)
-        .expect("Unable to overwrite ~/.aws/config");
+        .map_err(|err| Error::msg(format!("Unable to overwrite ~/.aws/config: {}", err)))?;
 
     // Find clusters and update kubeconfig for each JV
     for account in account_role_vector.iter() {

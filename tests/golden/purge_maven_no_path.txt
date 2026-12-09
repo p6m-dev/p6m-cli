@@ -1,0 +1,11 @@
+exit: 2
+--- stdout
+
+--- stderr
+error: the following required arguments were not provided:
+  <path>
+
+Usage: p6m purge maven <path>
+
+For more information, try '--help'.
+

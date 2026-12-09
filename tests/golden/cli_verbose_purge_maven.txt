@@ -1,0 +1,6 @@
+exit: 0
+--- stdout
+
+--- stderr
+WARN: Maven cache directory does not exist: "~/.m2/repository/com/example"
+

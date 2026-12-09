@@ -1,0 +1,6 @@
+exit: 0
+--- stdout
+
+--- stderr
+INFO: Purging Maven cache directory: "~/.m2/repository/com/example"
+
