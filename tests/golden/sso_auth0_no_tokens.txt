@@ -1,0 +1,6 @@
+exit: 1
+--- stdout
+
+--- stderr
+ERROR: Unable to SSO using Auth0: Please re-run `p6m login`: Please run `<p6m> sso auth0` in an interactive session.
+

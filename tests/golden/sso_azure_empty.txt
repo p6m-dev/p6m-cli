@@ -1,0 +1,9 @@
+exit: 0
+--- stdout
+
+--- stderr
+WARN: No Azure accounts found, make sure that you have run 
+
+	az login
+and have access to at least one Azure account.
+

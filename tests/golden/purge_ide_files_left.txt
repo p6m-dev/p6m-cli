@@ -1,0 +1,10 @@
+work/.classpath
+work/.hidden
+work/.hidden/.idea
+work/.hidden/.idea/z.xml
+work/.hidden/c.iml
+work/.project
+work/keep.txt
+work/sub
+work/sub/.project
+work/sub/keep.java

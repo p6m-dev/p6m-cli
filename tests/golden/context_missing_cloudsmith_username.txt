@@ -1,0 +1,6 @@
+exit: 1
+--- stdout
+
+--- stderr
+ERROR: CLOUDSMITH_USERNAME environment variable must be set.
+

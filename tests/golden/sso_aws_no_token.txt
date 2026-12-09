@@ -1,0 +1,9 @@
+exit: 1
+--- stdout
+
+--- stderr
+ERROR: unable to find AWS sso token, try logging in?
+
+	aws sso login --sso-session p6m
+
+

@@ -1,0 +1,9 @@
+exit: 1
+--- stdout
+
+--- stderr
+ERROR: AWS_SESSION_TOKEN must be unset for this to work correctly. Try this in your current terminal session:
+
+	unset AWS_SESSION_TOKEN
+
+

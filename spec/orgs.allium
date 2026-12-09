@@ -1,0 +1,188 @@
+-- allium: 3
+-- The ~/orgs layout and p6m open (architecture/orgs-and-repositories.md,
+-- "The layout" and "Opening pages"). Externally visible behavior only
+-- (ADR 0012): which level the current folder means, and which page each
+-- `p6m open` subcommand opens at each level. Behavior found only in the code
+-- stays a hole until a person decides it (ADR 0023): the pins hold it
+-- meanwhile.
+
+use "./context.allium" as context
+
+------------------------------------------------------------
+-- Entities
+------------------------------------------------------------
+
+-- What the folder a command runs in means.
+enum Level { enterprise | organization | repository }
+
+-- The pages p6m open can open.
+enum Page { github | artifactory | argocd }
+
+------------------------------------------------------------
+-- Contracts
+------------------------------------------------------------
+
+-- The address of each page. The prose names the pages but not their
+-- addresses, so the code decides them.
+contract PageAddress {
+    github_page: (level: Level, organization: String?, repository: String?) -> String
+    organization_page: (page: Page, organization: String) -> String
+}
+
+------------------------------------------------------------
+-- Rules
+------------------------------------------------------------
+
+-- example: inside a repository
+--   given: the developer is in ~/orgs/acme/web, or a folder below it
+--   when: they run a repository or organization command
+--   then: the level is repository web in organization acme
+--
+-- example: inside an organization
+--   given: the developer is in ~/orgs/acme
+--   when: they run a repository or organization command
+--   then: the level is organization acme
+--
+-- example: at ~/orgs or outside it
+--   given: the developer is in ~/orgs, or in /tmp
+--   when: they run a repository or organization command
+--   then: the level is the enterprise
+
+rule FolderLevel {
+    when: DeveloperRunsOrgCommand(developer)
+    ensures: LevelResolved(developer: developer, level: level_of(developer.directory), organization: org_of(developer.directory), repository: repo_of(developer.directory))
+
+    lock: draft
+    modeled: no
+    from: "Every repository lives at `~/orgs/<org>/<repo>`. The tool reads where you are in that tree: inside `~/orgs/<org>` you mean that organization, inside one of its repositories you mean that repository, and at `~/orgs` or outside it you mean every organization you can see (the enterprise)."
+    from: "The repository and organization commands work this way."
+}
+
+-- example: GitHub for a repository
+--   given: the developer is in ~/orgs/acme/web
+--   when: they run p6m open github (or p6m open gh)
+--   then: the browser opens web's GitHub page, at PageAddress.github_page(repository, "acme", "web")
+--
+-- example: GitHub for an organization
+--   given: the developer is in ~/orgs/acme
+--   when: they run p6m open gh
+--   then: the browser opens acme's GitHub page, at PageAddress.github_page(organization, "acme", null)
+--
+-- example: GitHub at ~/orgs
+--   given: the developer is in ~/orgs
+--   when: they run p6m open github
+--   then: the browser opens the enterprise's GitHub page, at PageAddress.github_page(enterprise, null, null)
+
+rule OpenGitHubPage {
+    when: DeveloperOpens(developer, page)
+    requires: page = github
+    requires: inside_orgs(developer.directory)
+    ensures: PageOpened(developer: developer, page: github, level: level_of(developer.directory), organization: org_of(developer.directory), repository: repo_of(developer.directory))
+
+    lock: draft
+    modeled: no
+    from: "`p6m open` opens a web page for the organization or repository you're in: its GitHub page (`github`, `gh`), its Artifactory repositories (`artifactory`, `af`) or its ArgoCD (`argocd`, `argo`, `acd`)."
+    from: "At `~/orgs` itself, `github` opens the enterprise's GitHub page."
+}
+
+-- example: GitHub outside ~/orgs
+--   given: the developer is in /tmp
+--   when: they run p6m open github (or any other p6m open subcommand)
+--   then: it reports an error, exits with error_exit_status (1), and opens no page
+
+rule OpenOutsideOrgs {
+    when: DeveloperOpens(developer, page)
+    requires: not inside_orgs(developer.directory)
+    ensures: ErrorReported(developer: developer, exit_status: context/config.error_exit_status)
+    ensures: NoPageOpened(developer: developer)
+
+    lock: draft
+    modeled: no
+    from: "Unlike the other commands, `p6m open` needs you inside `~/orgs`: outside it, it reports an error and opens nothing."
+    from: "An error is reported as one `ERROR: ` line, its causes joined by `: `, and the tool exits 1."
+}
+
+-- example: Artifactory for an organization
+--   given: the developer is in ~/orgs/acme
+--   when: they run p6m open artifactory (or p6m open af)
+--   then: the browser opens acme's Artifactory repositories, at PageAddress.organization_page(artifactory, "acme")
+--
+-- example: Artifactory from a repository
+--   given: the developer is in ~/orgs/acme/web
+--   when: they run p6m open af
+--   then: the browser opens acme's Artifactory repositories, the same page as from ~/orgs/acme
+
+rule OpenArtifactoryPage {
+    when: DeveloperOpens(developer, page)
+    requires: page = artifactory
+    requires: org_of(developer.directory) != null
+    ensures: PageOpened(developer: developer, page: artifactory, level: organization, organization: org_of(developer.directory), repository: null)
+
+    lock: draft
+    modeled: no
+    from: "`p6m open` opens a web page for the organization or repository you're in: its GitHub page (`github`, `gh`), its Artifactory repositories (`artifactory`, `af`) or its ArgoCD (`argocd`, `argo`, `acd`)."
+}
+
+-- example: ArgoCD for an organization
+--   given: the developer is in ~/orgs/acme, or ~/orgs/acme/web
+--   when: they run p6m open argocd (or argo, or acd)
+--   then: the browser opens acme's ArgoCD, at PageAddress.organization_page(argocd, "acme")
+--
+-- example: no environment
+--   given: the developer is in ~/orgs/acme
+--   when: they run p6m open argocd prod (or dev, or staging)
+--   then: it's a usage error (exit 2) and no page opens: each organization has one ArgoCD (work order 29, thing to fix #10)
+
+rule OpenArgoCDPage {
+    when: DeveloperOpens(developer, page)
+    requires: page = argocd
+    requires: org_of(developer.directory) != null
+    ensures: PageOpened(developer: developer, page: argocd, level: organization, organization: org_of(developer.directory), repository: null)
+
+    lock: draft
+    modeled: no
+    from: "`p6m open` opens a web page for the organization or repository you're in: its GitHub page (`github`, `gh`), its Artifactory repositories (`artifactory`, `af`) or its ArgoCD (`argocd`, `argo`, `acd`)."
+    from: "Each organization has one ArgoCD, so `argocd` takes no environment."
+}
+
+-- example: no organization to open
+--   given: the developer is in ~/orgs itself
+--   when: they run p6m open artifactory, or p6m open argocd
+--   then: it reports an error, exits with error_exit_status (1, from context.allium), and opens no page
+
+rule OpenNeedsOrganization {
+    when: DeveloperOpens(developer, page)
+    requires: page = artifactory or page = argocd
+    requires: inside_orgs(developer.directory)
+    requires: org_of(developer.directory) = null
+    ensures: ErrorReported(developer: developer, exit_status: context/config.error_exit_status)
+    ensures: NoPageOpened(developer: developer)
+
+    lock: draft
+    modeled: no
+    from: "`p6m open` opens a web page for the organization or repository you're in: its GitHub page (`github`, `gh`), its Artifactory repositories (`artifactory`, `af`) or its ArgoCD (`argocd`, `argo`, `acd`)."
+}
+
+------------------------------------------------------------
+-- Surfaces
+------------------------------------------------------------
+
+surface OpenCommand {
+    facing developer: context/Developer
+
+    exposes:
+        developer.directory
+
+    provides:
+        DeveloperOpens(developer, page)
+
+    @guarantee CommandLine
+        -- p6m open github|gh, p6m open artifactory|af and
+        -- p6m open argocd|argo|acd open the page for the folder the
+        -- developer is in. None takes an argument.
+
+    lock: draft
+    modeled: no
+    from: "`p6m open` opens a web page for the organization or repository you're in: its GitHub page (`github`, `gh`), its Artifactory repositories (`artifactory`, `af`) or its ArgoCD (`argocd`, `argo`, `acd`)."
+    from: "Each organization has one ArgoCD, so `argocd` takes no environment."
+}

@@ -1,0 +1,6 @@
+exit: 1
+--- stdout
+
+--- stderr
+ERROR: Could not determine organization. Pass --org <name> or run from within ~/orgs/<org>/.
+

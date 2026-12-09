@@ -24,8 +24,8 @@ async fn github_page() -> Result<(), Error> {
     Ok(())
 }
 
-async fn argocd_page(matches: &ArgMatches) -> Result<(), Error> {
-    let organization_name = GithubLevel::with_organization(matches.get_one("organization"))?
+async fn argocd_page(_matches: &ArgMatches) -> Result<(), Error> {
+    let organization_name = GithubLevel::with_organization(None)?
         .organization()
         .unwrap()
         .name()
@@ -39,8 +39,8 @@ async fn argocd_page(matches: &ArgMatches) -> Result<(), Error> {
     .map_err(|err| err.into())
 }
 
-async fn artifactory_page(matches: &ArgMatches) -> Result<(), Error> {
-    let organization_name = GithubLevel::with_organization(matches.get_one("organization"))?
+async fn artifactory_page(_matches: &ArgMatches) -> Result<(), Error> {
+    let organization_name = GithubLevel::with_organization(None)?
         .organization()
         .unwrap()
         .name()

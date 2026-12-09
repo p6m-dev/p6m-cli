@@ -13,6 +13,7 @@ mod check_self;
 mod common;
 
 pub use common::Ecosystem;
+pub use common::DOCS_PREFIX;
 
 pub async fn execute(args: &ArgMatches) -> anyhow::Result<()> {
     if let Some(ecosystems) = args.get_many::<Ecosystem>("ecosystem") {

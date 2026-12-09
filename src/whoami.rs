@@ -146,8 +146,8 @@ pub async fn execute(environment: P6mEnvironment, matches: &ArgMatches) -> Resul
             Some(Output::AccessToken) => token_repository
                 .clone()
                 .read_token(AuthToken::Access)
-                .context("unable to read id token")?
-                .context("missing id token")?,
+                .context("unable to read access token")?
+                .context("missing access token")?,
             None | Some(Output::Default) => token_repository.to_string(),
         }
     );

@@ -1,0 +1,554 @@
+exit: 0
+--- stdout
+
+using namespace System.Management.Automation
+using namespace System.Management.Automation.Language
+
+Register-ArgumentCompleter -Native -CommandName 'p6m' -ScriptBlock {
+    param($wordToComplete, $commandAst, $cursorPosition)
+
+    $commandElements = $commandAst.CommandElements
+    $command = @(
+        'p6m'
+        for ($i = 1; $i -lt $commandElements.Count; $i++) {
+            $element = $commandElements[$i]
+            if ($element -isnot [StringConstantExpressionAst] -or
+                $element.StringConstantType -ne [StringConstantType]::BareWord -or
+                $element.Value.StartsWith('-') -or
+                $element.Value -eq $wordToComplete) {
+                break
+        }
+        $element.Value
+    }) -join ';'
+
+    $completions = @(switch ($command) {
+        'p6m' {
+            [CompletionResult]::new('-v', 'v', [CompletionResultType]::ParameterName, 'Increases logging verbosity level')
+            [CompletionResult]::new('--verbose', 'verbose', [CompletionResultType]::ParameterName, 'Increases logging verbosity level')
+            [CompletionResult]::new('--dev', 'dev', [CompletionResultType]::ParameterName, 'Use the development environment.')
+            [CompletionResult]::new('-h', 'h', [CompletionResultType]::ParameterName, 'Print help')
+            [CompletionResult]::new('--help', 'help', [CompletionResultType]::ParameterName, 'Print help')
+            [CompletionResult]::new('-V', 'V ', [CompletionResultType]::ParameterName, 'Print version')
+            [CompletionResult]::new('--version', 'version', [CompletionResultType]::ParameterName, 'Print version')
+            [CompletionResult]::new('completions', 'completions', [CompletionResultType]::ParameterValue, 'Generate shell completions')
+            [CompletionResult]::new('workstation', 'workstation', [CompletionResultType]::ParameterValue, 'Workstation Checks and Setup')
+            [CompletionResult]::new('context', 'context', [CompletionResultType]::ParameterValue, 'Switch Organization Contexts')
+            [CompletionResult]::new('jwt', 'jwt', [CompletionResultType]::ParameterValue, 'Generate JWTs')
+            [CompletionResult]::new('open', 'open', [CompletionResultType]::ParameterValue, 'Open an Organization Resource')
+            [CompletionResult]::new('purge', 'purge', [CompletionResultType]::ParameterValue, 'Purge Commands')
+            [CompletionResult]::new('repositories', 'repositories', [CompletionResultType]::ParameterValue, 'Operations on Organization repos')
+            [CompletionResult]::new('tilt', 'tilt', [CompletionResultType]::ParameterValue, 'Tilt Utilities')
+            [CompletionResult]::new('sso', 'sso', [CompletionResultType]::ParameterValue, 'Configure access to kubernetes clusters via SSO')
+            [CompletionResult]::new('login', 'login', [CompletionResultType]::ParameterValue, 'Login to p6m services')
+            [CompletionResult]::new('whoami', 'whoami', [CompletionResultType]::ParameterValue, 'Display information about the currently logged in user')
+            [CompletionResult]::new('help', 'help', [CompletionResultType]::ParameterValue, 'Print this message or the help of the given subcommand(s)')
+            break
+        }
+        'p6m;completions' {
+            [CompletionResult]::new('-v', 'v', [CompletionResultType]::ParameterName, 'Increases logging verbosity level')
+            [CompletionResult]::new('--verbose', 'verbose', [CompletionResultType]::ParameterName, 'Increases logging verbosity level')
+            [CompletionResult]::new('--dev', 'dev', [CompletionResultType]::ParameterName, 'Use the development environment.')
+            [CompletionResult]::new('-h', 'h', [CompletionResultType]::ParameterName, 'Print help')
+            [CompletionResult]::new('--help', 'help', [CompletionResultType]::ParameterName, 'Print help')
+            break
+        }
+        'p6m;workstation' {
+            [CompletionResult]::new('-v', 'v', [CompletionResultType]::ParameterName, 'Increases logging verbosity level')
+            [CompletionResult]::new('--verbose', 'verbose', [CompletionResultType]::ParameterName, 'Increases logging verbosity level')
+            [CompletionResult]::new('--dev', 'dev', [CompletionResultType]::ParameterName, 'Use the development environment.')
+            [CompletionResult]::new('-h', 'h', [CompletionResultType]::ParameterName, 'Print help')
+            [CompletionResult]::new('--help', 'help', [CompletionResultType]::ParameterName, 'Print help')
+            [CompletionResult]::new('check', 'check', [CompletionResultType]::ParameterValue, 'Workstation Checks')
+            [CompletionResult]::new('setup', 'setup', [CompletionResultType]::ParameterValue, 'Workstation Setups')
+            [CompletionResult]::new('help', 'help', [CompletionResultType]::ParameterValue, 'Print this message or the help of the given subcommand(s)')
+            break
+        }
+        'p6m;workstation;check' {
+            [CompletionResult]::new('-v', 'v', [CompletionResultType]::ParameterName, 'Increases logging verbosity level')
+            [CompletionResult]::new('--verbose', 'verbose', [CompletionResultType]::ParameterName, 'Increases logging verbosity level')
+            [CompletionResult]::new('--dev', 'dev', [CompletionResultType]::ParameterName, 'Use the development environment.')
+            [CompletionResult]::new('-h', 'h', [CompletionResultType]::ParameterName, 'Print help')
+            [CompletionResult]::new('--help', 'help', [CompletionResultType]::ParameterName, 'Print help')
+            break
+        }
+        'p6m;workstation;setup' {
+            [CompletionResult]::new('-v', 'v', [CompletionResultType]::ParameterName, 'Increases logging verbosity level')
+            [CompletionResult]::new('--verbose', 'verbose', [CompletionResultType]::ParameterName, 'Increases logging verbosity level')
+            [CompletionResult]::new('--dev', 'dev', [CompletionResultType]::ParameterName, 'Use the development environment.')
+            [CompletionResult]::new('-h', 'h', [CompletionResultType]::ParameterName, 'Print help')
+            [CompletionResult]::new('--help', 'help', [CompletionResultType]::ParameterName, 'Print help')
+            break
+        }
+        'p6m;workstation;help' {
+            [CompletionResult]::new('check', 'check', [CompletionResultType]::ParameterValue, 'Workstation Checks')
+            [CompletionResult]::new('setup', 'setup', [CompletionResultType]::ParameterValue, 'Workstation Setups')
+            [CompletionResult]::new('help', 'help', [CompletionResultType]::ParameterValue, 'Print this message or the help of the given subcommand(s)')
+            break
+        }
+        'p6m;workstation;help;check' {
+            break
+        }
+        'p6m;workstation;help;setup' {
+            break
+        }
+        'p6m;workstation;help;help' {
+            break
+        }
+        'p6m;context' {
+            [CompletionResult]::new('-o', 'o', [CompletionResultType]::ParameterName, 'The JV Organization Name')
+            [CompletionResult]::new('--org', 'org', [CompletionResultType]::ParameterName, 'The JV Organization Name')
+            [CompletionResult]::new('-p', 'p', [CompletionResultType]::ParameterName, 'The storage provider to activate for this context.')
+            [CompletionResult]::new('--provider', 'provider', [CompletionResultType]::ParameterName, 'The storage provider to activate for this context.')
+            [CompletionResult]::new('-v', 'v', [CompletionResultType]::ParameterName, 'Increases logging verbosity level')
+            [CompletionResult]::new('--verbose', 'verbose', [CompletionResultType]::ParameterName, 'Increases logging verbosity level')
+            [CompletionResult]::new('--dev', 'dev', [CompletionResultType]::ParameterName, 'Use the development environment.')
+            [CompletionResult]::new('-h', 'h', [CompletionResultType]::ParameterName, 'Print help')
+            [CompletionResult]::new('--help', 'help', [CompletionResultType]::ParameterName, 'Print help')
+            break
+        }
+        'p6m;jwt' {
+            [CompletionResult]::new('-v', 'v', [CompletionResultType]::ParameterName, 'Increases logging verbosity level')
+            [CompletionResult]::new('--verbose', 'verbose', [CompletionResultType]::ParameterName, 'Increases logging verbosity level')
+            [CompletionResult]::new('--dev', 'dev', [CompletionResultType]::ParameterName, 'Use the development environment.')
+            [CompletionResult]::new('-h', 'h', [CompletionResultType]::ParameterName, 'Print help')
+            [CompletionResult]::new('--help', 'help', [CompletionResultType]::ParameterName, 'Print help')
+            [CompletionResult]::new('insecure', 'insecure', [CompletionResultType]::ParameterValue, 'Generates an INSECURE JWT for development')
+            [CompletionResult]::new('help', 'help', [CompletionResultType]::ParameterValue, 'Print this message or the help of the given subcommand(s)')
+            break
+        }
+        'p6m;jwt;insecure' {
+            [CompletionResult]::new('-e', 'e', [CompletionResultType]::ParameterName, 'An integer in days that must be 1 or more')
+            [CompletionResult]::new('--expire-days', 'expire-days', [CompletionResultType]::ParameterName, 'An integer in days that must be 1 or more')
+            [CompletionResult]::new('-v', 'v', [CompletionResultType]::ParameterName, 'Increases logging verbosity level')
+            [CompletionResult]::new('--verbose', 'verbose', [CompletionResultType]::ParameterName, 'Increases logging verbosity level')
+            [CompletionResult]::new('--dev', 'dev', [CompletionResultType]::ParameterName, 'Use the development environment.')
+            [CompletionResult]::new('-h', 'h', [CompletionResultType]::ParameterName, 'Print help')
+            [CompletionResult]::new('--help', 'help', [CompletionResultType]::ParameterName, 'Print help')
+            break
+        }
+        'p6m;jwt;help' {
+            [CompletionResult]::new('insecure', 'insecure', [CompletionResultType]::ParameterValue, 'Generates an INSECURE JWT for development')
+            [CompletionResult]::new('help', 'help', [CompletionResultType]::ParameterValue, 'Print this message or the help of the given subcommand(s)')
+            break
+        }
+        'p6m;jwt;help;insecure' {
+            break
+        }
+        'p6m;jwt;help;help' {
+            break
+        }
+        'p6m;open' {
+            [CompletionResult]::new('-v', 'v', [CompletionResultType]::ParameterName, 'Increases logging verbosity level')
+            [CompletionResult]::new('--verbose', 'verbose', [CompletionResultType]::ParameterName, 'Increases logging verbosity level')
+            [CompletionResult]::new('--dev', 'dev', [CompletionResultType]::ParameterName, 'Use the development environment.')
+            [CompletionResult]::new('-h', 'h', [CompletionResultType]::ParameterName, 'Print help')
+            [CompletionResult]::new('--help', 'help', [CompletionResultType]::ParameterName, 'Print help')
+            [CompletionResult]::new('github', 'github', [CompletionResultType]::ParameterValue, 'Opens Github to the corresponding local repository, organization, or enterprise.')
+            [CompletionResult]::new('argocd', 'argocd', [CompletionResultType]::ParameterValue, 'Opens ArgoCD to the corresponding local repository or organization')
+            [CompletionResult]::new('artifactory', 'artifactory', [CompletionResultType]::ParameterValue, 'Opens Artifactory to the corresponding local repository or organization')
+            [CompletionResult]::new('help', 'help', [CompletionResultType]::ParameterValue, 'Print this message or the help of the given subcommand(s)')
+            break
+        }
+        'p6m;open;github' {
+            [CompletionResult]::new('-v', 'v', [CompletionResultType]::ParameterName, 'Increases logging verbosity level')
+            [CompletionResult]::new('--verbose', 'verbose', [CompletionResultType]::ParameterName, 'Increases logging verbosity level')
+            [CompletionResult]::new('--dev', 'dev', [CompletionResultType]::ParameterName, 'Use the development environment.')
+            [CompletionResult]::new('-h', 'h', [CompletionResultType]::ParameterName, 'Print help')
+            [CompletionResult]::new('--help', 'help', [CompletionResultType]::ParameterName, 'Print help')
+            break
+        }
+        'p6m;open;argocd' {
+            [CompletionResult]::new('-v', 'v', [CompletionResultType]::ParameterName, 'Increases logging verbosity level')
+            [CompletionResult]::new('--verbose', 'verbose', [CompletionResultType]::ParameterName, 'Increases logging verbosity level')
+            [CompletionResult]::new('--dev', 'dev', [CompletionResultType]::ParameterName, 'Use the development environment.')
+            [CompletionResult]::new('-h', 'h', [CompletionResultType]::ParameterName, 'Print help')
+            [CompletionResult]::new('--help', 'help', [CompletionResultType]::ParameterName, 'Print help')
+            break
+        }
+        'p6m;open;artifactory' {
+            [CompletionResult]::new('-v', 'v', [CompletionResultType]::ParameterName, 'Increases logging verbosity level')
+            [CompletionResult]::new('--verbose', 'verbose', [CompletionResultType]::ParameterName, 'Increases logging verbosity level')
+            [CompletionResult]::new('--dev', 'dev', [CompletionResultType]::ParameterName, 'Use the development environment.')
+            [CompletionResult]::new('-h', 'h', [CompletionResultType]::ParameterName, 'Print help')
+            [CompletionResult]::new('--help', 'help', [CompletionResultType]::ParameterName, 'Print help')
+            break
+        }
+        'p6m;open;help' {
+            [CompletionResult]::new('github', 'github', [CompletionResultType]::ParameterValue, 'Opens Github to the corresponding local repository, organization, or enterprise.')
+            [CompletionResult]::new('argocd', 'argocd', [CompletionResultType]::ParameterValue, 'Opens ArgoCD to the corresponding local repository or organization')
+            [CompletionResult]::new('artifactory', 'artifactory', [CompletionResultType]::ParameterValue, 'Opens Artifactory to the corresponding local repository or organization')
+            [CompletionResult]::new('help', 'help', [CompletionResultType]::ParameterValue, 'Print this message or the help of the given subcommand(s)')
+            break
+        }
+        'p6m;open;help;github' {
+            break
+        }
+        'p6m;open;help;argocd' {
+            break
+        }
+        'p6m;open;help;artifactory' {
+            break
+        }
+        'p6m;open;help;help' {
+            break
+        }
+        'p6m;purge' {
+            [CompletionResult]::new('-v', 'v', [CompletionResultType]::ParameterName, 'Increases logging verbosity level')
+            [CompletionResult]::new('--verbose', 'verbose', [CompletionResultType]::ParameterName, 'Increases logging verbosity level')
+            [CompletionResult]::new('--dev', 'dev', [CompletionResultType]::ParameterName, 'Use the development environment.')
+            [CompletionResult]::new('-h', 'h', [CompletionResultType]::ParameterName, 'Print help')
+            [CompletionResult]::new('--help', 'help', [CompletionResultType]::ParameterName, 'Print help')
+            [CompletionResult]::new('ide-files', 'ide-files', [CompletionResultType]::ParameterValue, 'Purges IDE files recursively within one or more projects.')
+            [CompletionResult]::new('maven', 'maven', [CompletionResultType]::ParameterValue, 'Purge subsets of the local Maven cache')
+            [CompletionResult]::new('help', 'help', [CompletionResultType]::ParameterValue, 'Print this message or the help of the given subcommand(s)')
+            break
+        }
+        'p6m;purge;ide-files' {
+            [CompletionResult]::new('--dry-run', 'dry-run', [CompletionResultType]::ParameterName, 'dry-run')
+            [CompletionResult]::new('-v', 'v', [CompletionResultType]::ParameterName, 'Increases logging verbosity level')
+            [CompletionResult]::new('--verbose', 'verbose', [CompletionResultType]::ParameterName, 'Increases logging verbosity level')
+            [CompletionResult]::new('--dev', 'dev', [CompletionResultType]::ParameterName, 'Use the development environment.')
+            [CompletionResult]::new('-h', 'h', [CompletionResultType]::ParameterName, 'Print help')
+            [CompletionResult]::new('--help', 'help', [CompletionResultType]::ParameterName, 'Print help')
+            break
+        }
+        'p6m;purge;maven' {
+            [CompletionResult]::new('-v', 'v', [CompletionResultType]::ParameterName, 'Increases logging verbosity level')
+            [CompletionResult]::new('--verbose', 'verbose', [CompletionResultType]::ParameterName, 'Increases logging verbosity level')
+            [CompletionResult]::new('--dev', 'dev', [CompletionResultType]::ParameterName, 'Use the development environment.')
+            [CompletionResult]::new('-h', 'h', [CompletionResultType]::ParameterName, 'Print help')
+            [CompletionResult]::new('--help', 'help', [CompletionResultType]::ParameterName, 'Print help')
+            break
+        }
+        'p6m;purge;help' {
+            [CompletionResult]::new('ide-files', 'ide-files', [CompletionResultType]::ParameterValue, 'Purges IDE files recursively within one or more projects.')
+            [CompletionResult]::new('maven', 'maven', [CompletionResultType]::ParameterValue, 'Purge subsets of the local Maven cache')
+            [CompletionResult]::new('help', 'help', [CompletionResultType]::ParameterValue, 'Print this message or the help of the given subcommand(s)')
+            break
+        }
+        'p6m;purge;help;ide-files' {
+            break
+        }
+        'p6m;purge;help;maven' {
+            break
+        }
+        'p6m;purge;help;help' {
+            break
+        }
+        'p6m;repositories' {
+            [CompletionResult]::new('-v', 'v', [CompletionResultType]::ParameterName, 'Increases logging verbosity level')
+            [CompletionResult]::new('--verbose', 'verbose', [CompletionResultType]::ParameterName, 'Increases logging verbosity level')
+            [CompletionResult]::new('--dev', 'dev', [CompletionResultType]::ParameterName, 'Use the development environment.')
+            [CompletionResult]::new('-h', 'h', [CompletionResultType]::ParameterName, 'Print help')
+            [CompletionResult]::new('--help', 'help', [CompletionResultType]::ParameterName, 'Print help')
+            [CompletionResult]::new('pull', 'pull', [CompletionResultType]::ParameterValue, 'Pull repos for one or more organizations')
+            [CompletionResult]::new('push', 'push', [CompletionResultType]::ParameterValue, 'Push repos for one or many organizations')
+            [CompletionResult]::new('prune', 'prune', [CompletionResultType]::ParameterValue, 'Remove local repos that no longer exist in the GitHub org')
+            [CompletionResult]::new('delete', 'delete', [CompletionResultType]::ParameterValue, 'Delete repos for one or more repositories')
+            [CompletionResult]::new('help', 'help', [CompletionResultType]::ParameterValue, 'Print this message or the help of the given subcommand(s)')
+            break
+        }
+        'p6m;repositories;pull' {
+            [CompletionResult]::new('-o', 'o', [CompletionResultType]::ParameterName, 'The JV Organization Name')
+            [CompletionResult]::new('--org', 'org', [CompletionResultType]::ParameterName, 'The JV Organization Name')
+            [CompletionResult]::new('-p', 'p', [CompletionResultType]::ParameterName, 'Prunes projects that no longer exist on Github')
+            [CompletionResult]::new('--prune', 'prune', [CompletionResultType]::ParameterName, 'Prunes projects that no longer exist on Github')
+            [CompletionResult]::new('-a', 'a', [CompletionResultType]::ParameterName, 'Include repositories that already exist locally')
+            [CompletionResult]::new('--all', 'all', [CompletionResultType]::ParameterName, 'Include repositories that already exist locally')
+            [CompletionResult]::new('-d', 'd', [CompletionResultType]::ParameterName, 'Don''t actually pull or prune anything')
+            [CompletionResult]::new('--dry-run', 'dry-run', [CompletionResultType]::ParameterName, 'Don''t actually pull or prune anything')
+            [CompletionResult]::new('-v', 'v', [CompletionResultType]::ParameterName, 'Increases logging verbosity level')
+            [CompletionResult]::new('--verbose', 'verbose', [CompletionResultType]::ParameterName, 'Increases logging verbosity level')
+            [CompletionResult]::new('--dev', 'dev', [CompletionResultType]::ParameterName, 'Use the development environment.')
+            [CompletionResult]::new('-h', 'h', [CompletionResultType]::ParameterName, 'Print help')
+            [CompletionResult]::new('--help', 'help', [CompletionResultType]::ParameterName, 'Print help')
+            break
+        }
+        'p6m;repositories;push' {
+            [CompletionResult]::new('-a', 'a', [CompletionResultType]::ParameterName, 'Include repositories that already contain a .git repo')
+            [CompletionResult]::new('--all', 'all', [CompletionResultType]::ParameterName, 'Include repositories that already contain a .git repo')
+            [CompletionResult]::new('-d', 'd', [CompletionResultType]::ParameterName, 'Don''t actually push anything')
+            [CompletionResult]::new('--dry-run', 'dry-run', [CompletionResultType]::ParameterName, 'Don''t actually push anything')
+            [CompletionResult]::new('-v', 'v', [CompletionResultType]::ParameterName, 'Increases logging verbosity level')
+            [CompletionResult]::new('--verbose', 'verbose', [CompletionResultType]::ParameterName, 'Increases logging verbosity level')
+            [CompletionResult]::new('--dev', 'dev', [CompletionResultType]::ParameterName, 'Use the development environment.')
+            [CompletionResult]::new('-h', 'h', [CompletionResultType]::ParameterName, 'Print help')
+            [CompletionResult]::new('--help', 'help', [CompletionResultType]::ParameterName, 'Print help')
+            break
+        }
+        'p6m;repositories;prune' {
+            [CompletionResult]::new('-o', 'o', [CompletionResultType]::ParameterName, 'The JV Organization Name')
+            [CompletionResult]::new('--org', 'org', [CompletionResultType]::ParameterName, 'The JV Organization Name')
+            [CompletionResult]::new('-d', 'd', [CompletionResultType]::ParameterName, 'Don''t actually prune anything')
+            [CompletionResult]::new('--dry-run', 'dry-run', [CompletionResultType]::ParameterName, 'Don''t actually prune anything')
+            [CompletionResult]::new('-v', 'v', [CompletionResultType]::ParameterName, 'Increases logging verbosity level')
+            [CompletionResult]::new('--verbose', 'verbose', [CompletionResultType]::ParameterName, 'Increases logging verbosity level')
+            [CompletionResult]::new('--dev', 'dev', [CompletionResultType]::ParameterName, 'Use the development environment.')
+            [CompletionResult]::new('-h', 'h', [CompletionResultType]::ParameterName, 'Print help')
+            [CompletionResult]::new('--help', 'help', [CompletionResultType]::ParameterName, 'Print help')
+            break
+        }
+        'p6m;repositories;delete' {
+            [CompletionResult]::new('-d', 'd', [CompletionResultType]::ParameterName, 'Don''t actually delete anything')
+            [CompletionResult]::new('--dry-run', 'dry-run', [CompletionResultType]::ParameterName, 'Don''t actually delete anything')
+            [CompletionResult]::new('-v', 'v', [CompletionResultType]::ParameterName, 'Increases logging verbosity level')
+            [CompletionResult]::new('--verbose', 'verbose', [CompletionResultType]::ParameterName, 'Increases logging verbosity level')
+            [CompletionResult]::new('--dev', 'dev', [CompletionResultType]::ParameterName, 'Use the development environment.')
+            [CompletionResult]::new('-h', 'h', [CompletionResultType]::ParameterName, 'Print help')
+            [CompletionResult]::new('--help', 'help', [CompletionResultType]::ParameterName, 'Print help')
+            break
+        }
+        'p6m;repositories;help' {
+            [CompletionResult]::new('pull', 'pull', [CompletionResultType]::ParameterValue, 'Pull repos for one or more organizations')
+            [CompletionResult]::new('push', 'push', [CompletionResultType]::ParameterValue, 'Push repos for one or many organizations')
+            [CompletionResult]::new('prune', 'prune', [CompletionResultType]::ParameterValue, 'Remove local repos that no longer exist in the GitHub org')
+            [CompletionResult]::new('delete', 'delete', [CompletionResultType]::ParameterValue, 'Delete repos for one or more repositories')
+            [CompletionResult]::new('help', 'help', [CompletionResultType]::ParameterValue, 'Print this message or the help of the given subcommand(s)')
+            break
+        }
+        'p6m;repositories;help;pull' {
+            break
+        }
+        'p6m;repositories;help;push' {
+            break
+        }
+        'p6m;repositories;help;prune' {
+            break
+        }
+        'p6m;repositories;help;delete' {
+            break
+        }
+        'p6m;repositories;help;help' {
+            break
+        }
+        'p6m;tilt' {
+            [CompletionResult]::new('-v', 'v', [CompletionResultType]::ParameterName, 'Increases logging verbosity level')
+            [CompletionResult]::new('--verbose', 'verbose', [CompletionResultType]::ParameterName, 'Increases logging verbosity level')
+            [CompletionResult]::new('--dev', 'dev', [CompletionResultType]::ParameterName, 'Use the development environment.')
+            [CompletionResult]::new('-h', 'h', [CompletionResultType]::ParameterName, 'Print help')
+            [CompletionResult]::new('--help', 'help', [CompletionResultType]::ParameterName, 'Print help')
+            [CompletionResult]::new('generate', 'generate', [CompletionResultType]::ParameterValue, 'Generates a Tilt configuration for an entire organization')
+            [CompletionResult]::new('help', 'help', [CompletionResultType]::ParameterValue, 'Print this message or the help of the given subcommand(s)')
+            break
+        }
+        'p6m;tilt;generate' {
+            [CompletionResult]::new('-v', 'v', [CompletionResultType]::ParameterName, 'Increases logging verbosity level')
+            [CompletionResult]::new('--verbose', 'verbose', [CompletionResultType]::ParameterName, 'Increases logging verbosity level')
+            [CompletionResult]::new('--dev', 'dev', [CompletionResultType]::ParameterName, 'Use the development environment.')
+            [CompletionResult]::new('-h', 'h', [CompletionResultType]::ParameterName, 'Print help')
+            [CompletionResult]::new('--help', 'help', [CompletionResultType]::ParameterName, 'Print help')
+            break
+        }
+        'p6m;tilt;help' {
+            [CompletionResult]::new('generate', 'generate', [CompletionResultType]::ParameterValue, 'Generates a Tilt configuration for an entire organization')
+            [CompletionResult]::new('help', 'help', [CompletionResultType]::ParameterValue, 'Print this message or the help of the given subcommand(s)')
+            break
+        }
+        'p6m;tilt;help;generate' {
+            break
+        }
+        'p6m;tilt;help;help' {
+            break
+        }
+        'p6m;sso' {
+            [CompletionResult]::new('-v', 'v', [CompletionResultType]::ParameterName, 'Increases logging verbosity level')
+            [CompletionResult]::new('--verbose', 'verbose', [CompletionResultType]::ParameterName, 'Increases logging verbosity level')
+            [CompletionResult]::new('--dev', 'dev', [CompletionResultType]::ParameterName, 'Use the development environment.')
+            [CompletionResult]::new('-h', 'h', [CompletionResultType]::ParameterName, 'Print help')
+            [CompletionResult]::new('--help', 'help', [CompletionResultType]::ParameterName, 'Print help')
+            [CompletionResult]::new('aws', 'aws', [CompletionResultType]::ParameterValue, 'Only configure SSO for AWS')
+            [CompletionResult]::new('azure', 'azure', [CompletionResultType]::ParameterValue, 'Only configure SSO for Azure')
+            [CompletionResult]::new('auth0', 'auth0', [CompletionResultType]::ParameterValue, 'Only configure SSO for Auth0')
+            [CompletionResult]::new('help', 'help', [CompletionResultType]::ParameterValue, 'Print this message or the help of the given subcommand(s)')
+            break
+        }
+        'p6m;sso;aws' {
+            [CompletionResult]::new('-v', 'v', [CompletionResultType]::ParameterName, 'Increases logging verbosity level')
+            [CompletionResult]::new('--verbose', 'verbose', [CompletionResultType]::ParameterName, 'Increases logging verbosity level')
+            [CompletionResult]::new('--dev', 'dev', [CompletionResultType]::ParameterName, 'Use the development environment.')
+            [CompletionResult]::new('-h', 'h', [CompletionResultType]::ParameterName, 'Print help')
+            [CompletionResult]::new('--help', 'help', [CompletionResultType]::ParameterName, 'Print help')
+            break
+        }
+        'p6m;sso;azure' {
+            [CompletionResult]::new('-v', 'v', [CompletionResultType]::ParameterName, 'Increases logging verbosity level')
+            [CompletionResult]::new('--verbose', 'verbose', [CompletionResultType]::ParameterName, 'Increases logging verbosity level')
+            [CompletionResult]::new('--dev', 'dev', [CompletionResultType]::ParameterName, 'Use the development environment.')
+            [CompletionResult]::new('-h', 'h', [CompletionResultType]::ParameterName, 'Print help')
+            [CompletionResult]::new('--help', 'help', [CompletionResultType]::ParameterName, 'Print help')
+            break
+        }
+        'p6m;sso;auth0' {
+            [CompletionResult]::new('-v', 'v', [CompletionResultType]::ParameterName, 'Increases logging verbosity level')
+            [CompletionResult]::new('--verbose', 'verbose', [CompletionResultType]::ParameterName, 'Increases logging verbosity level')
+            [CompletionResult]::new('--dev', 'dev', [CompletionResultType]::ParameterName, 'Use the development environment.')
+            [CompletionResult]::new('-h', 'h', [CompletionResultType]::ParameterName, 'Print help')
+            [CompletionResult]::new('--help', 'help', [CompletionResultType]::ParameterName, 'Print help')
+            break
+        }
+        'p6m;sso;help' {
+            [CompletionResult]::new('aws', 'aws', [CompletionResultType]::ParameterValue, 'Only configure SSO for AWS')
+            [CompletionResult]::new('azure', 'azure', [CompletionResultType]::ParameterValue, 'Only configure SSO for Azure')
+            [CompletionResult]::new('auth0', 'auth0', [CompletionResultType]::ParameterValue, 'Only configure SSO for Auth0')
+            [CompletionResult]::new('help', 'help', [CompletionResultType]::ParameterValue, 'Print this message or the help of the given subcommand(s)')
+            break
+        }
+        'p6m;sso;help;aws' {
+            break
+        }
+        'p6m;sso;help;azure' {
+            break
+        }
+        'p6m;sso;help;auth0' {
+            break
+        }
+        'p6m;sso;help;help' {
+            break
+        }
+        'p6m;login' {
+            [CompletionResult]::new('--org', 'org', [CompletionResultType]::ParameterName, 'The JV Organization Name')
+            [CompletionResult]::new('-r', 'r', [CompletionResultType]::ParameterName, 'Refresh access tokens')
+            [CompletionResult]::new('--refresh', 'refresh', [CompletionResultType]::ParameterName, 'Refresh access tokens')
+            [CompletionResult]::new('-v', 'v', [CompletionResultType]::ParameterName, 'Increases logging verbosity level')
+            [CompletionResult]::new('--verbose', 'verbose', [CompletionResultType]::ParameterName, 'Increases logging verbosity level')
+            [CompletionResult]::new('--dev', 'dev', [CompletionResultType]::ParameterName, 'Use the development environment.')
+            [CompletionResult]::new('-h', 'h', [CompletionResultType]::ParameterName, 'Print help')
+            [CompletionResult]::new('--help', 'help', [CompletionResultType]::ParameterName, 'Print help')
+            break
+        }
+        'p6m;whoami' {
+            [CompletionResult]::new('-o', 'o', [CompletionResultType]::ParameterName, 'Output format')
+            [CompletionResult]::new('--output', 'output', [CompletionResultType]::ParameterName, 'Output format')
+            [CompletionResult]::new('--org', 'org', [CompletionResultType]::ParameterName, 'The JV Organization Name')
+            [CompletionResult]::new('--auth', 'auth', [CompletionResultType]::ParameterName, 'Use an application ID which contains metadata for the authentication flow (meta.p6m.dev/authn-provider)')
+            [CompletionResult]::new('-v', 'v', [CompletionResultType]::ParameterName, 'Increases logging verbosity level')
+            [CompletionResult]::new('--verbose', 'verbose', [CompletionResultType]::ParameterName, 'Increases logging verbosity level')
+            [CompletionResult]::new('--dev', 'dev', [CompletionResultType]::ParameterName, 'Use the development environment.')
+            [CompletionResult]::new('-h', 'h', [CompletionResultType]::ParameterName, 'Print help')
+            [CompletionResult]::new('--help', 'help', [CompletionResultType]::ParameterName, 'Print help')
+            break
+        }
+        'p6m;help' {
+            [CompletionResult]::new('completions', 'completions', [CompletionResultType]::ParameterValue, 'Generate shell completions')
+            [CompletionResult]::new('workstation', 'workstation', [CompletionResultType]::ParameterValue, 'Workstation Checks and Setup')
+            [CompletionResult]::new('context', 'context', [CompletionResultType]::ParameterValue, 'Switch Organization Contexts')
+            [CompletionResult]::new('jwt', 'jwt', [CompletionResultType]::ParameterValue, 'Generate JWTs')
+            [CompletionResult]::new('open', 'open', [CompletionResultType]::ParameterValue, 'Open an Organization Resource')
+            [CompletionResult]::new('purge', 'purge', [CompletionResultType]::ParameterValue, 'Purge Commands')
+            [CompletionResult]::new('repositories', 'repositories', [CompletionResultType]::ParameterValue, 'Operations on Organization repos')
+            [CompletionResult]::new('tilt', 'tilt', [CompletionResultType]::ParameterValue, 'Tilt Utilities')
+            [CompletionResult]::new('sso', 'sso', [CompletionResultType]::ParameterValue, 'Configure access to kubernetes clusters via SSO')
+            [CompletionResult]::new('login', 'login', [CompletionResultType]::ParameterValue, 'Login to p6m services')
+            [CompletionResult]::new('whoami', 'whoami', [CompletionResultType]::ParameterValue, 'Display information about the currently logged in user')
+            [CompletionResult]::new('help', 'help', [CompletionResultType]::ParameterValue, 'Print this message or the help of the given subcommand(s)')
+            break
+        }
+        'p6m;help;completions' {
+            break
+        }
+        'p6m;help;workstation' {
+            [CompletionResult]::new('check', 'check', [CompletionResultType]::ParameterValue, 'Workstation Checks')
+            [CompletionResult]::new('setup', 'setup', [CompletionResultType]::ParameterValue, 'Workstation Setups')
+            break
+        }
+        'p6m;help;workstation;check' {
+            break
+        }
+        'p6m;help;workstation;setup' {
+            break
+        }
+        'p6m;help;context' {
+            break
+        }
+        'p6m;help;jwt' {
+            [CompletionResult]::new('insecure', 'insecure', [CompletionResultType]::ParameterValue, 'Generates an INSECURE JWT for development')
+            break
+        }
+        'p6m;help;jwt;insecure' {
+            break
+        }
+        'p6m;help;open' {
+            [CompletionResult]::new('github', 'github', [CompletionResultType]::ParameterValue, 'Opens Github to the corresponding local repository, organization, or enterprise.')
+            [CompletionResult]::new('argocd', 'argocd', [CompletionResultType]::ParameterValue, 'Opens ArgoCD to the corresponding local repository or organization')
+            [CompletionResult]::new('artifactory', 'artifactory', [CompletionResultType]::ParameterValue, 'Opens Artifactory to the corresponding local repository or organization')
+            break
+        }
+        'p6m;help;open;github' {
+            break
+        }
+        'p6m;help;open;argocd' {
+            break
+        }
+        'p6m;help;open;artifactory' {
+            break
+        }
+        'p6m;help;purge' {
+            [CompletionResult]::new('ide-files', 'ide-files', [CompletionResultType]::ParameterValue, 'Purges IDE files recursively within one or more projects.')
+            [CompletionResult]::new('maven', 'maven', [CompletionResultType]::ParameterValue, 'Purge subsets of the local Maven cache')
+            break
+        }
+        'p6m;help;purge;ide-files' {
+            break
+        }
+        'p6m;help;purge;maven' {
+            break
+        }
+        'p6m;help;repositories' {
+            [CompletionResult]::new('pull', 'pull', [CompletionResultType]::ParameterValue, 'Pull repos for one or more organizations')
+            [CompletionResult]::new('push', 'push', [CompletionResultType]::ParameterValue, 'Push repos for one or many organizations')
+            [CompletionResult]::new('prune', 'prune', [CompletionResultType]::ParameterValue, 'Remove local repos that no longer exist in the GitHub org')
+            [CompletionResult]::new('delete', 'delete', [CompletionResultType]::ParameterValue, 'Delete repos for one or more repositories')
+            break
+        }
+        'p6m;help;repositories;pull' {
+            break
+        }
+        'p6m;help;repositories;push' {
+            break
+        }
+        'p6m;help;repositories;prune' {
+            break
+        }
+        'p6m;help;repositories;delete' {
+            break
+        }
+        'p6m;help;tilt' {
+            [CompletionResult]::new('generate', 'generate', [CompletionResultType]::ParameterValue, 'Generates a Tilt configuration for an entire organization')
+            break
+        }
+        'p6m;help;tilt;generate' {
+            break
+        }
+        'p6m;help;sso' {
+            [CompletionResult]::new('aws', 'aws', [CompletionResultType]::ParameterValue, 'Only configure SSO for AWS')
+            [CompletionResult]::new('azure', 'azure', [CompletionResultType]::ParameterValue, 'Only configure SSO for Azure')
+            [CompletionResult]::new('auth0', 'auth0', [CompletionResultType]::ParameterValue, 'Only configure SSO for Auth0')
+            break
+        }
+        'p6m;help;sso;aws' {
+            break
+        }
+        'p6m;help;sso;azure' {
+            break
+        }
+        'p6m;help;sso;auth0' {
+            break
+        }
+        'p6m;help;login' {
+            break
+        }
+        'p6m;help;whoami' {
+            break
+        }
+        'p6m;help;help' {
+            break
+        }
+    })
+
+    $completions.Where{ $_.CompletionText -like "$wordToComplete*" } |
+        Sort-Object -Property ListItemText
+}
+
+--- stderr
+Generating completion file for powershell...
+

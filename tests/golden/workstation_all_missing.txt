@@ -1,0 +1,94 @@
+exit: 0
+--- stdout
+
+🔍 Checking Archetect
+	🔴 Archetect is required, but was not found on the PATH
+
+	   See: https://developer.p6m.dev/docs/workstation/core/archetect/#installation
+
+🔍 Checking Archetect Configuration
+	🔴 Archetect is not configured correctly for your environment.
+
+	   See: https://developer.p6m.dev/docs/workstation/core/archetect/#configuration
+
+🔍 Checking Git
+	🔴 Git is required, but was not found on the PATH
+
+	   See: https://developer.p6m.dev/docs/workstation/core/scm/#git
+
+🔍 Checking Git User Name and Email
+	🔴 Git User Name or Email is empty.  Archetypes may use your Git
+User Name and Email to answer questions about code authorship.
+
+	Execute the following command to configure git:
+
+	git config --global user.name "<your name>"
+	git config --global user.email "<your email>"
+
+🔍 Checking Docker
+	🔴 Docker is required, but was not found on the PATH
+
+	   See: https://developer.p6m.dev/docs/workstation/core/docker/
+
+🔍 Checking Artifact Management Tokens
+	🔴 ARTIFACTORY_USERNAME and/or ARTIFACTORY_IDENTITY_TOKEN environment variables have not been set correctly.
+
+	   See: https://developer.p6m.dev/docs/workstation/core/artifacts
+
+🔍 Checking dotnet
+	🔴 dotnet is required, but was not found on the PATH
+
+	   See: https://developer.p6m.dev/docs/workstation/dotnet/
+
+🔍 Checking Java
+	🔴 Java is required, but was not found on the PATH
+
+	   See: https://developer.p6m.dev/docs/workstation/java/#java
+
+🔍 Checking Maven
+	🔴 Maven is required, but was not found on the PATH
+
+	   See: https://developer.p6m.dev/docs/workstation/java/#maven
+
+🔍 Checking Maven Configuration
+	🔴 Maven is not configured correctly for your environment.
+
+	   See: https://developer.p6m.dev/docs/workstation/java/#maven
+
+🔍 Checking NodeJS
+	🔴 NodeJS is required, but was not found on the PATH
+
+	   See: https://developer.p6m.dev/docs/workstation/javascript/#nodejs
+
+🔍 Checking NPM
+	🔴 NPM is required, but was not found on the PATH
+
+	   See: https://developer.p6m.dev/docs/workstation/javascript/#npm
+
+🔍 Checking Python
+	🔴 Python is required, but was not found on the PATH
+
+	   See: https://developer.p6m.dev/docs/workstation/python/#python
+
+🔍 Checking PIP
+	🔴 PIP is required, but was not found on the PATH
+
+	   See: https://developer.p6m.dev/docs/workstation/python/#pip
+
+🔍 Checking kubectl
+	🔴 kubectl is required, but was not found on the PATH
+
+	   See: https://developer.p6m.dev/docs/workstation/core/kubernetes/#kubectl
+
+🔍 Checking Tilt
+	🔴 Tilt is required, but was not found on the PATH
+
+	   See: https://developer.p6m.dev/docs/workstation/core/kubernetes/#tilt
+
+🔍 Checking k9s
+	🔴 k9s is required, but was not found on the PATH
+
+	   See: https://developer.p6m.dev/docs/workstation/core/kubernetes/#k9s
+
+--- stderr
+

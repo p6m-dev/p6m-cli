@@ -1,0 +1,323 @@
+-- allium: 3
+-- Local tools: p6m purge (ide-files, maven), p6m jwt insecure and p6m tilt
+-- generate (architecture/workstation-and-local-tools.md, "Clearing caches",
+-- "Local tokens" and "Tiltfiles"). Externally visible behavior only (ADR 0012): what each
+-- command removes or prints, and what it reports. During the import each is
+-- described as the code does it today, oddities included (answer
+-- #119). The detail sentences
+-- were accepted in architecture revision 13.
+
+use "./context.allium" as context
+
+------------------------------------------------------------
+-- Config
+------------------------------------------------------------
+
+config {
+    -- How long an insecure token lasts when --expire-days isn't given.
+    default_expire_days: Integer = 1
+    -- The fewest days --expire-days accepts; its help says "1 or more"
+    -- (work order 34; it said "greater than 1" before, Q15).
+    min_expire_days: Integer = 1
+}
+
+------------------------------------------------------------
+-- Contracts
+------------------------------------------------------------
+
+-- The claims every insecure token carries, apart from its expiry. They are
+-- fixed; the code decides their values.
+contract InsecureClaims {
+    claims: () -> String
+}
+
+------------------------------------------------------------
+-- Rules
+------------------------------------------------------------
+
+-- example: IDE files go, other files stay
+--   given: the current folder holds a.iml, .idea/, .settings/, .project, .classpath, keep.txt, sub/b.iml, sub/.idea/ and .hidden/c.iml
+--   when: the developer runs p6m purge ide-files
+--   then: a.iml, .idea, .settings, sub/b.iml and sub/.idea are removed and each is logged; .project, .classpath, keep.txt and everything in .hidden stay
+
+rule PurgeIdeFiles {
+    when: DeveloperPurgesIdeFiles(developer, dry_run)
+    requires: not dry_run
+    ensures: IdeFilesRemoved(developer: developer, names: {"*.iml", ".idea", ".settings"}, logged: true)
+
+    lock: draft
+    modeled: no
+    from: "`p6m purge ide-files` removes IDE files from the current directory and everything below it, so an IDE can start fresh."
+    from: "`purge ide-files` removes `*.iml` files and `.idea` and `.settings` folders."
+    from: "It never removes `.project` or `.classpath`, and it doesn't look inside other hidden folders."
+}
+
+-- example: a dry run
+--   given: the same folder
+--   when: the developer runs p6m purge ide-files --dry-run
+--   then: the same paths are logged, it warns that nothing will be deleted, and every file is still there
+
+rule PurgeIdeFilesDryRun {
+    when: DeveloperPurgesIdeFiles(developer, dry_run)
+    requires: dry_run
+    ensures: IdeFilesListed(developer: developer, names: {"*.iml", ".idea", ".settings"})
+    ensures: NothingRemoved(developer: developer)
+
+    lock: draft
+    modeled: no
+    from: "`p6m purge ide-files` removes IDE files from the current directory and everything below it, so an IDE can start fresh."
+    from: "It logs each path it removes; with `--dry-run` it logs the same paths and removes nothing."
+}
+
+-- example: a removal fails
+--   given: an IDE file under the current folder can't be removed, or a folder can't be read
+--   when: the developer runs p6m purge ide-files, or p6m purge maven com.example and its folder can't be removed
+--   then: stderr holds an ERROR line naming the path, the exit status is error_exit_status (1), and nothing more is removed
+--
+-- (Work order 25, thing to fix #6: these were panics.)
+
+rule PurgeFailureErrors {
+    when: PurgeRemovalFailed(developer)
+    ensures: ErrorReported(developer: developer, exit_status: context/config.error_exit_status)
+    ensures: PurgeStopped(developer: developer)
+
+    lock: draft
+    modeled: no
+    from: "If reading a folder or removing a path fails, it reports an error and stops."
+    from: "If the removal fails, it reports an error."
+    from: "An error is reported as one `ERROR: ` line, its causes joined by `: `, and the tool exits 1."
+}
+
+-- example: a dotted prefix
+--   given: ~/.m2/repository/com/example and ~/.m2/repository/com/other exist
+--   when: the developer runs p6m purge maven com.example
+--   then: ~/.m2/repository/com/example is removed and logged; com/other stays
+
+rule PurgeMaven {
+    when: DeveloperPurgesMaven(developer, prefix)
+    requires: not starts_with_dot_or_slash(prefix)
+    requires: maven_folder_exists(prefix)
+    ensures: MavenFolderRemoved(developer: developer, prefix: prefix, logged: true)
+
+    lock: draft
+    modeled: no
+    from: "`p6m purge maven <prefix>` removes the cached Java artifacts for a group id prefix, such as `p6m` or `p6m.platform`."
+    from: "`purge maven` turns the prefix's dots into folders under `~/.m2/repository` and removes that folder."
+}
+
+-- example: nothing cached for the prefix
+--   given: ~/.m2/repository/org/nothing doesn't exist
+--   when: the developer runs p6m purge maven org.nothing
+--   then: it warns that the folder doesn't exist, removes nothing and exits 0
+
+rule PurgeMavenMissing {
+    when: DeveloperPurgesMaven(developer, prefix)
+    requires: not starts_with_dot_or_slash(prefix)
+    requires: not maven_folder_exists(prefix)
+    ensures: WarningReported(developer: developer)
+    ensures: NothingRemoved(developer: developer)
+
+    lock: draft
+    modeled: no
+    from: "`p6m purge maven <prefix>` removes the cached Java artifacts for a group id prefix, such as `p6m` or `p6m.platform`."
+    from: "If the folder doesn't exist, it warns and removes nothing."
+}
+
+-- example: a prefix that starts with . or /
+--   given: ~/.m2/repository holds files
+--   when: the developer runs p6m purge maven .com, or p6m purge maven /etc
+--   then: it reports an invalid purge path, exits with error_exit_status (1), and removes nothing
+
+rule PurgeMavenRefusesPath {
+    when: DeveloperPurgesMaven(developer, prefix)
+    requires: starts_with_dot_or_slash(prefix)
+    ensures: ErrorReported(developer: developer, exit_status: context/config.error_exit_status)
+    ensures: NothingRemoved(developer: developer)
+
+    lock: draft
+    modeled: no
+    from: "An error is reported as one `ERROR: ` line, its causes joined by `: `, and the tool exits 1."
+    from: "A prefix that starts with `.` or `/` is refused with an error, and nothing is removed."
+}
+
+-- example: a token for local development
+--   when: the developer runs p6m jwt insecure
+--   then: it prints a JWT with no trailing newline, header {"alg": "HS256", "typ": "JWT"}, signed with the key insecure, carrying InsecureClaims.claims() and an expiry one day from now
+--
+-- example: a longer expiry
+--   when: the developer runs p6m jwt insecure --expire-days 7 (or -e 7, or --expire 7)
+--   then: the token expires seven days from now
+--
+-- example: one day is the least
+--   when: the developer runs p6m jwt insecure -e 1, or -e 0
+--   then: -e 1 prints a token; -e 0 is a usage error (exit 2)
+--
+-- example: the help
+--   when: the developer runs p6m jwt insecure --help
+--   then: --expire-days is described as "An integer in days that must be 1 or more"
+
+rule InsecureToken {
+    when: DeveloperMakesInsecureToken(developer, expire_days)
+    requires: (expire_days ?? default_expire_days) >= min_expire_days
+    ensures: TokenPrinted(developer: developer, algorithm: "HS256", key: "insecure", claims: InsecureClaims.claims(), expires_in_days: expire_days ?? default_expire_days, trailing_newline: false)
+
+    lock: draft
+    modeled: no
+    from: "`p6m jwt insecure` makes a JWT for local development. It is signed with a known key, so it must never be trusted outside a developer's machine."
+    from: "The token is signed with HS256 and the key `insecure`, and carries the same fixed claims every time; only its expiry changes."
+    from: "It expires after one day, or after the number of days `--expire-days` (`-e`) gives, which must be at least 1, as its help says."
+    from: "It is printed with no trailing newline."
+}
+
+-- example: jwt alone
+--   when: the developer runs p6m jwt
+--   then: it prints nothing and exits 0
+
+rule JwtAlone {
+    when: DeveloperRunsJwtAlone(developer)
+    ensures: NothingPrinted(developer: developer)
+
+    lock: draft
+    modeled: no
+    from: "`p6m jwt` alone does nothing."
+}
+
+-- p6m tilt generate (work order 23, thing to fix #4). The offered
+-- repositories are the folders in ~/orgs/<org> that hold a Tiltfile, shown
+-- as <org>/<repo>.
+--
+-- example: applications selected
+--   given: the developer is in ~/orgs/acme (or ~/orgs/acme/web), and ~/orgs/acme/web and ~/orgs/acme/api each hold a Tiltfile
+--   when: they run p6m tilt generate and select web and api
+--   then: ~/orgs/acme/Tiltfile is written from the template with include("web/Tiltfile") and include("api/Tiltfile"), replacing any earlier one, and it logs "Tiltfile written.  Execute 'tilt up' within" and the folder
+
+rule TiltGenerate {
+    when: DeveloperGeneratesTiltfile(developer, selected)
+    requires: org_of(developer.directory) != null
+    requires: selected != null
+    requires: selected.count > 0
+    ensures: TiltfileWritten(developer: developer, organization: org_of(developer.directory), applications: selected)
+
+    lock: draft
+    modeled: no
+    from: "`p6m tilt generate` writes a Tiltfile for an organization from a template, for running its applications together under Tilt."
+    from: "Run in `~/orgs/<org>` or one of its repositories, it lists the repositories in `~/orgs/<org>` that have a `Tiltfile` and asks which to include."
+    from: "It writes `~/orgs/<org>/Tiltfile`, including each selected application's `Tiltfile`, and logs that `tilt up` can be run there."
+}
+
+-- example: nothing selected
+--   given: the developer is in ~/orgs/acme, and ~/orgs/acme/web holds a Tiltfile
+--   when: they run p6m tilt generate and select nothing
+--   then: it warns "No applications selected. Tiltfile not written" and ~/orgs/acme/Tiltfile is left as it was, or still doesn't exist
+
+rule TiltNothingSelected {
+    when: DeveloperGeneratesTiltfile(developer, selected)
+    requires: org_of(developer.directory) != null
+    requires: selected != null
+    requires: selected.count = 0
+    ensures: WarningLogged(developer: developer, text: "No applications selected. Tiltfile not written")
+    ensures: NothingChanged(developer: developer)
+
+    lock: draft
+    modeled: no
+    from: "`p6m tilt generate` writes a Tiltfile for an organization from a template, for running its applications together under Tilt."
+    from: "When none is selected, it warns `No applications selected. Tiltfile not written` and writes nothing."
+}
+
+-- example: no prompt
+--   given: the developer is in ~/orgs/acme, with no terminal, or they cancel the prompt
+--   when: they run p6m tilt generate
+--   then: nothing is written and nothing is reported
+--
+-- example: in ~/orgs itself
+--   when: the developer runs p6m tilt generate in ~/orgs
+--   then: nothing is written and nothing is reported
+
+rule TiltNoPrompt {
+    when: DeveloperGeneratesTiltfile(developer, selected)
+    requires: selected = null or org_of(developer.directory) = null
+    requires: inside_orgs(developer.directory)
+    ensures: NothingChanged(developer: developer)
+
+    lock: draft
+    modeled: no
+    from: "`p6m tilt generate` writes a Tiltfile for an organization from a template, for running its applications together under Tilt."
+    from: "If the prompt can't run or is cancelled, it writes nothing."
+}
+
+-- example: outside ~/orgs
+--   when: the developer runs p6m tilt generate in /tmp
+--   then: stderr holds "ERROR: You must be within your local ~/orgs/ directory." and nothing is written
+
+rule TiltOutsideOrgs {
+    when: DeveloperGeneratesTiltfile(developer, selected)
+    requires: not inside_orgs(developer.directory)
+    ensures: ErrorReported(developer: developer, exit_status: context/config.error_exit_status)
+    ensures: NothingChanged(developer: developer)
+
+    lock: draft
+    modeled: no
+    from: "`p6m tilt generate` writes a Tiltfile for an organization from a template, for running its applications together under Tilt."
+    from: "Outside `~/orgs` it reports an error."
+    from: "An error is reported as one `ERROR: ` line, its causes joined by `: `, and the tool exits 1."
+}
+
+------------------------------------------------------------
+-- Surfaces
+------------------------------------------------------------
+
+surface PurgeCommand {
+    facing developer: context/Developer
+
+    exposes:
+        developer.directory
+
+    provides:
+        DeveloperPurgesIdeFiles(developer, dry_run)
+        DeveloperPurgesMaven(developer, prefix)
+
+    @guarantee CommandLine
+        -- p6m purge ide-files [--dry-run] and p6m purge maven <prefix>.
+        -- p6m purge alone, or maven without a prefix, is a usage error.
+
+    lock: draft
+    modeled: no
+    from: "`p6m purge ide-files` removes IDE files from the current directory and everything below it, so an IDE can start fresh."
+    from: "`p6m purge maven <prefix>` removes the cached Java artifacts for a group id prefix, such as `p6m` or `p6m.platform`."
+}
+
+surface JwtCommand {
+    facing developer: context/Developer
+
+    exposes:
+        developer.directory
+
+    provides:
+        DeveloperMakesInsecureToken(developer, expire_days)
+        DeveloperRunsJwtAlone(developer)
+
+    @guarantee CommandLine
+        -- p6m jwt insecure (alias u) [--expire-days|--expire|-e DAYS].
+
+    lock: draft
+    modeled: no
+    from: "`p6m jwt insecure` makes a JWT for local development. It is signed with a known key, so it must never be trusted outside a developer's machine."
+}
+
+surface TiltCommand {
+    facing developer: context/Developer
+
+    exposes:
+        developer.directory
+
+    provides:
+        DeveloperGeneratesTiltfile(developer, selected)
+
+    @guarantee CommandLine
+        -- p6m tilt generate. selected is the list of applications chosen
+        -- in the prompt, or null when the prompt can't run or is cancelled.
+
+    lock: draft
+    modeled: no
+    from: "`p6m tilt generate` writes a Tiltfile for an organization from a template, for running its applications together under Tilt."
+}
