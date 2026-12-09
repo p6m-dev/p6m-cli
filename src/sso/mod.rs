@@ -16,12 +16,8 @@ use crate::cli::P6mEnvironment;
 pub async fn execute(environment: P6mEnvironment, matches: &ArgMatches) -> Result<(), Error> {
     create_dir_all(environment.kube_dir())?;
 
-    let organization = matches
-        .try_get_one::<String>("organization-name")
-        .unwrap_or(None);
-
     match matches.subcommand() {
-        Some(("auth0", _)) => configure_auth0(&environment, organization)
+        Some(("auth0", _)) => configure_auth0(&environment)
             .await
             .context("Unable to SSO using Auth0"),
         Some(("aws", _)) => configure_aws().await,
@@ -30,17 +26,14 @@ pub async fn execute(environment: P6mEnvironment, matches: &ArgMatches) -> Resul
             "Unimplemented sso command: '{}'",
             command
         ))),
-        None => configure_sso(&environment, organization).await,
+        None => configure_sso(&environment).await,
     }?;
 
     Ok(())
 }
 
-async fn configure_sso(
-    environment: &P6mEnvironment,
-    organization: Option<&String>,
-) -> Result<(), Error> {
-    configure_auth0(environment, organization).await?;
+async fn configure_sso(environment: &P6mEnvironment) -> Result<(), Error> {
+    configure_auth0(environment).await?;
     // configure_aws().await?;
     // configure_azure().await?;
     Ok(())

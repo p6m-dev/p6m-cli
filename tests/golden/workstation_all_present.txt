@@ -1,0 +1,69 @@
+exit: 0
+--- stdout
+
+🔍 Checking Archetect
+	🟢 archetect 1.2.3
+	   second line
+
+🔍 Checking Archetect Configuration
+	🟢 Archetect Configured
+
+🔍 Checking Git
+	🟢 git 1.2.3
+	   second line
+
+🔍 Checking Git User Name and Email
+	🟢 Pin Person <pin@example.com>
+
+🔍 Checking Docker
+	🟢 docker 1.2.3
+	   second line
+
+🔍 Checking Artifact Management Tokens
+	🟢 Artifactory Tokens Found
+
+🔍 Checking dotnet
+	🟢 dotnet 1.2.3
+	   second line
+
+🔍 Checking Java
+	🟢 java 1.2.3
+	   second line
+
+🔍 Checking Maven
+	🟢 mvn 1.2.3
+	   second line
+
+🔍 Checking Maven Configuration
+	🟢 Maven Configured
+
+🔍 Checking NodeJS
+	🟢 node 1.2.3
+	   second line
+
+🔍 Checking NPM
+	🟢 npm 1.2.3
+	   second line
+
+🔍 Checking Python
+	🟢 python3 1.2.3
+	   second line
+
+🔍 Checking PIP
+	🟢 pip3 1.2.3
+	   second line
+
+🔍 Checking kubectl
+	🟢 kubectl 1.2.3
+	   second line
+
+🔍 Checking Tilt
+	🟢 tilt 1.2.3
+	   second line
+
+🔍 Checking k9s
+	🟢 k9s 1.2.3
+	   second line
+
+--- stderr
+

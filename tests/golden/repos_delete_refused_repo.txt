@@ -1,0 +1,6 @@
+exit: 1
+--- stdout
+
+--- stderr
+ERROR: Repositories can only be deleted from 'example' organizations
+

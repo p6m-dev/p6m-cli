@@ -1,0 +1,8 @@
+exit: 0
+--- stdout
+Email: pin@example.com
+Organization: acme
+Permissions: None
+
+--- stderr
+

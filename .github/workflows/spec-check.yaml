@@ -1,0 +1,44 @@
+name: Spec Check
+
+# Checks that the spec parses and the Quint model's tests and invariants hold, so the spec and
+# model can't drift silently when only they change.
+
+on:
+  push:
+    paths:
+      - "spec/**"
+      - "models/**"
+      - ".github/workflows/spec-check.yaml"
+  workflow_dispatch:
+
+concurrency:
+  group: spec-check-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  spec:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+      - name: Setup Rust dependency caching
+        uses: Swatinem/rust-cache@v2
+      - name: Install the Allium checker
+        run: cargo install allium-cli --version 3.7.2 --locked
+      - name: Check the spec
+        run: allium check spec/*.allium
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+      - name: Install Quint
+        run: npm install --global @informalsystems/quint@0.35.0
+      - name: Run the model's tests
+        working-directory: models
+        run: quint test sign_in.qnt --main=decided
+      - name: Check the model's invariants
+        working-directory: models
+        run: quint run sign_in.qnt --main=decided --invariant=allInvariants --max-samples=5000 --max-steps=30

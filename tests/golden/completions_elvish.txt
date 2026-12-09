@@ -1,0 +1,462 @@
+exit: 0
+--- stdout
+
+use builtin;
+use str;
+
+set edit:completion:arg-completer[p6m] = {|@words|
+    fn spaces {|n|
+        builtin:repeat $n ' ' | str:join ''
+    }
+    fn cand {|text desc|
+        edit:complex-candidate $text &display=$text' '(spaces (- 14 (wcswidth $text)))$desc
+    }
+    var command = 'p6m'
+    for word $words[1..-1] {
+        if (str:has-prefix $word '-') {
+            break
+        }
+        set command = $command';'$word
+    }
+    var completions = [
+        &'p6m'= {
+            cand -v 'Increases logging verbosity level'
+            cand --verbose 'Increases logging verbosity level'
+            cand --dev 'Use the development environment.'
+            cand -h 'Print help'
+            cand --help 'Print help'
+            cand -V 'Print version'
+            cand --version 'Print version'
+            cand completions 'Generate shell completions'
+            cand workstation 'Workstation Checks and Setup'
+            cand context 'Switch Organization Contexts'
+            cand jwt 'Generate JWTs'
+            cand open 'Open an Organization Resource'
+            cand purge 'Purge Commands'
+            cand repositories 'Operations on Organization repos'
+            cand tilt 'Tilt Utilities'
+            cand sso 'Configure access to kubernetes clusters via SSO'
+            cand login 'Login to p6m services'
+            cand whoami 'Display information about the currently logged in user'
+            cand help 'Print this message or the help of the given subcommand(s)'
+        }
+        &'p6m;completions'= {
+            cand -v 'Increases logging verbosity level'
+            cand --verbose 'Increases logging verbosity level'
+            cand --dev 'Use the development environment.'
+            cand -h 'Print help'
+            cand --help 'Print help'
+        }
+        &'p6m;workstation'= {
+            cand -v 'Increases logging verbosity level'
+            cand --verbose 'Increases logging verbosity level'
+            cand --dev 'Use the development environment.'
+            cand -h 'Print help'
+            cand --help 'Print help'
+            cand check 'Workstation Checks'
+            cand setup 'Workstation Setups'
+            cand help 'Print this message or the help of the given subcommand(s)'
+        }
+        &'p6m;workstation;check'= {
+            cand -v 'Increases logging verbosity level'
+            cand --verbose 'Increases logging verbosity level'
+            cand --dev 'Use the development environment.'
+            cand -h 'Print help'
+            cand --help 'Print help'
+        }
+        &'p6m;workstation;setup'= {
+            cand -v 'Increases logging verbosity level'
+            cand --verbose 'Increases logging verbosity level'
+            cand --dev 'Use the development environment.'
+            cand -h 'Print help'
+            cand --help 'Print help'
+        }
+        &'p6m;workstation;help'= {
+            cand check 'Workstation Checks'
+            cand setup 'Workstation Setups'
+            cand help 'Print this message or the help of the given subcommand(s)'
+        }
+        &'p6m;workstation;help;check'= {
+        }
+        &'p6m;workstation;help;setup'= {
+        }
+        &'p6m;workstation;help;help'= {
+        }
+        &'p6m;context'= {
+            cand -o 'The JV Organization Name'
+            cand --org 'The JV Organization Name'
+            cand -p 'The storage provider to activate for this context.'
+            cand --provider 'The storage provider to activate for this context.'
+            cand -v 'Increases logging verbosity level'
+            cand --verbose 'Increases logging verbosity level'
+            cand --dev 'Use the development environment.'
+            cand -h 'Print help'
+            cand --help 'Print help'
+        }
+        &'p6m;jwt'= {
+            cand -v 'Increases logging verbosity level'
+            cand --verbose 'Increases logging verbosity level'
+            cand --dev 'Use the development environment.'
+            cand -h 'Print help'
+            cand --help 'Print help'
+            cand insecure 'Generates an INSECURE JWT for development'
+            cand help 'Print this message or the help of the given subcommand(s)'
+        }
+        &'p6m;jwt;insecure'= {
+            cand -e 'An integer in days that must be 1 or more'
+            cand --expire-days 'An integer in days that must be 1 or more'
+            cand -v 'Increases logging verbosity level'
+            cand --verbose 'Increases logging verbosity level'
+            cand --dev 'Use the development environment.'
+            cand -h 'Print help'
+            cand --help 'Print help'
+        }
+        &'p6m;jwt;help'= {
+            cand insecure 'Generates an INSECURE JWT for development'
+            cand help 'Print this message or the help of the given subcommand(s)'
+        }
+        &'p6m;jwt;help;insecure'= {
+        }
+        &'p6m;jwt;help;help'= {
+        }
+        &'p6m;open'= {
+            cand -v 'Increases logging verbosity level'
+            cand --verbose 'Increases logging verbosity level'
+            cand --dev 'Use the development environment.'
+            cand -h 'Print help'
+            cand --help 'Print help'
+            cand github 'Opens Github to the corresponding local repository, organization, or enterprise.'
+            cand argocd 'Opens ArgoCD to the corresponding local repository or organization'
+            cand artifactory 'Opens Artifactory to the corresponding local repository or organization'
+            cand help 'Print this message or the help of the given subcommand(s)'
+        }
+        &'p6m;open;github'= {
+            cand -v 'Increases logging verbosity level'
+            cand --verbose 'Increases logging verbosity level'
+            cand --dev 'Use the development environment.'
+            cand -h 'Print help'
+            cand --help 'Print help'
+        }
+        &'p6m;open;argocd'= {
+            cand -v 'Increases logging verbosity level'
+            cand --verbose 'Increases logging verbosity level'
+            cand --dev 'Use the development environment.'
+            cand -h 'Print help'
+            cand --help 'Print help'
+        }
+        &'p6m;open;artifactory'= {
+            cand -v 'Increases logging verbosity level'
+            cand --verbose 'Increases logging verbosity level'
+            cand --dev 'Use the development environment.'
+            cand -h 'Print help'
+            cand --help 'Print help'
+        }
+        &'p6m;open;help'= {
+            cand github 'Opens Github to the corresponding local repository, organization, or enterprise.'
+            cand argocd 'Opens ArgoCD to the corresponding local repository or organization'
+            cand artifactory 'Opens Artifactory to the corresponding local repository or organization'
+            cand help 'Print this message or the help of the given subcommand(s)'
+        }
+        &'p6m;open;help;github'= {
+        }
+        &'p6m;open;help;argocd'= {
+        }
+        &'p6m;open;help;artifactory'= {
+        }
+        &'p6m;open;help;help'= {
+        }
+        &'p6m;purge'= {
+            cand -v 'Increases logging verbosity level'
+            cand --verbose 'Increases logging verbosity level'
+            cand --dev 'Use the development environment.'
+            cand -h 'Print help'
+            cand --help 'Print help'
+            cand ide-files 'Purges IDE files recursively within one or more projects.'
+            cand maven 'Purge subsets of the local Maven cache'
+            cand help 'Print this message or the help of the given subcommand(s)'
+        }
+        &'p6m;purge;ide-files'= {
+            cand --dry-run 'dry-run'
+            cand -v 'Increases logging verbosity level'
+            cand --verbose 'Increases logging verbosity level'
+            cand --dev 'Use the development environment.'
+            cand -h 'Print help'
+            cand --help 'Print help'
+        }
+        &'p6m;purge;maven'= {
+            cand -v 'Increases logging verbosity level'
+            cand --verbose 'Increases logging verbosity level'
+            cand --dev 'Use the development environment.'
+            cand -h 'Print help'
+            cand --help 'Print help'
+        }
+        &'p6m;purge;help'= {
+            cand ide-files 'Purges IDE files recursively within one or more projects.'
+            cand maven 'Purge subsets of the local Maven cache'
+            cand help 'Print this message or the help of the given subcommand(s)'
+        }
+        &'p6m;purge;help;ide-files'= {
+        }
+        &'p6m;purge;help;maven'= {
+        }
+        &'p6m;purge;help;help'= {
+        }
+        &'p6m;repositories'= {
+            cand -v 'Increases logging verbosity level'
+            cand --verbose 'Increases logging verbosity level'
+            cand --dev 'Use the development environment.'
+            cand -h 'Print help'
+            cand --help 'Print help'
+            cand pull 'Pull repos for one or more organizations'
+            cand push 'Push repos for one or many organizations'
+            cand prune 'Remove local repos that no longer exist in the GitHub org'
+            cand delete 'Delete repos for one or more repositories'
+            cand help 'Print this message or the help of the given subcommand(s)'
+        }
+        &'p6m;repositories;pull'= {
+            cand -o 'The JV Organization Name'
+            cand --org 'The JV Organization Name'
+            cand -p 'Prunes projects that no longer exist on Github'
+            cand --prune 'Prunes projects that no longer exist on Github'
+            cand -a 'Include repositories that already exist locally'
+            cand --all 'Include repositories that already exist locally'
+            cand -d 'Don''t actually pull or prune anything'
+            cand --dry-run 'Don''t actually pull or prune anything'
+            cand -v 'Increases logging verbosity level'
+            cand --verbose 'Increases logging verbosity level'
+            cand --dev 'Use the development environment.'
+            cand -h 'Print help'
+            cand --help 'Print help'
+        }
+        &'p6m;repositories;push'= {
+            cand -a 'Include repositories that already contain a .git repo'
+            cand --all 'Include repositories that already contain a .git repo'
+            cand -d 'Don''t actually push anything'
+            cand --dry-run 'Don''t actually push anything'
+            cand -v 'Increases logging verbosity level'
+            cand --verbose 'Increases logging verbosity level'
+            cand --dev 'Use the development environment.'
+            cand -h 'Print help'
+            cand --help 'Print help'
+        }
+        &'p6m;repositories;prune'= {
+            cand -o 'The JV Organization Name'
+            cand --org 'The JV Organization Name'
+            cand -d 'Don''t actually prune anything'
+            cand --dry-run 'Don''t actually prune anything'
+            cand -v 'Increases logging verbosity level'
+            cand --verbose 'Increases logging verbosity level'
+            cand --dev 'Use the development environment.'
+            cand -h 'Print help'
+            cand --help 'Print help'
+        }
+        &'p6m;repositories;delete'= {
+            cand -d 'Don''t actually delete anything'
+            cand --dry-run 'Don''t actually delete anything'
+            cand -v 'Increases logging verbosity level'
+            cand --verbose 'Increases logging verbosity level'
+            cand --dev 'Use the development environment.'
+            cand -h 'Print help'
+            cand --help 'Print help'
+        }
+        &'p6m;repositories;help'= {
+            cand pull 'Pull repos for one or more organizations'
+            cand push 'Push repos for one or many organizations'
+            cand prune 'Remove local repos that no longer exist in the GitHub org'
+            cand delete 'Delete repos for one or more repositories'
+            cand help 'Print this message or the help of the given subcommand(s)'
+        }
+        &'p6m;repositories;help;pull'= {
+        }
+        &'p6m;repositories;help;push'= {
+        }
+        &'p6m;repositories;help;prune'= {
+        }
+        &'p6m;repositories;help;delete'= {
+        }
+        &'p6m;repositories;help;help'= {
+        }
+        &'p6m;tilt'= {
+            cand -v 'Increases logging verbosity level'
+            cand --verbose 'Increases logging verbosity level'
+            cand --dev 'Use the development environment.'
+            cand -h 'Print help'
+            cand --help 'Print help'
+            cand generate 'Generates a Tilt configuration for an entire organization'
+            cand help 'Print this message or the help of the given subcommand(s)'
+        }
+        &'p6m;tilt;generate'= {
+            cand -v 'Increases logging verbosity level'
+            cand --verbose 'Increases logging verbosity level'
+            cand --dev 'Use the development environment.'
+            cand -h 'Print help'
+            cand --help 'Print help'
+        }
+        &'p6m;tilt;help'= {
+            cand generate 'Generates a Tilt configuration for an entire organization'
+            cand help 'Print this message or the help of the given subcommand(s)'
+        }
+        &'p6m;tilt;help;generate'= {
+        }
+        &'p6m;tilt;help;help'= {
+        }
+        &'p6m;sso'= {
+            cand -v 'Increases logging verbosity level'
+            cand --verbose 'Increases logging verbosity level'
+            cand --dev 'Use the development environment.'
+            cand -h 'Print help'
+            cand --help 'Print help'
+            cand aws 'Only configure SSO for AWS'
+            cand azure 'Only configure SSO for Azure'
+            cand auth0 'Only configure SSO for Auth0'
+            cand help 'Print this message or the help of the given subcommand(s)'
+        }
+        &'p6m;sso;aws'= {
+            cand -v 'Increases logging verbosity level'
+            cand --verbose 'Increases logging verbosity level'
+            cand --dev 'Use the development environment.'
+            cand -h 'Print help'
+            cand --help 'Print help'
+        }
+        &'p6m;sso;azure'= {
+            cand -v 'Increases logging verbosity level'
+            cand --verbose 'Increases logging verbosity level'
+            cand --dev 'Use the development environment.'
+            cand -h 'Print help'
+            cand --help 'Print help'
+        }
+        &'p6m;sso;auth0'= {
+            cand -v 'Increases logging verbosity level'
+            cand --verbose 'Increases logging verbosity level'
+            cand --dev 'Use the development environment.'
+            cand -h 'Print help'
+            cand --help 'Print help'
+        }
+        &'p6m;sso;help'= {
+            cand aws 'Only configure SSO for AWS'
+            cand azure 'Only configure SSO for Azure'
+            cand auth0 'Only configure SSO for Auth0'
+            cand help 'Print this message or the help of the given subcommand(s)'
+        }
+        &'p6m;sso;help;aws'= {
+        }
+        &'p6m;sso;help;azure'= {
+        }
+        &'p6m;sso;help;auth0'= {
+        }
+        &'p6m;sso;help;help'= {
+        }
+        &'p6m;login'= {
+            cand --org 'The JV Organization Name'
+            cand -r 'Refresh access tokens'
+            cand --refresh 'Refresh access tokens'
+            cand -v 'Increases logging verbosity level'
+            cand --verbose 'Increases logging verbosity level'
+            cand --dev 'Use the development environment.'
+            cand -h 'Print help'
+            cand --help 'Print help'
+        }
+        &'p6m;whoami'= {
+            cand -o 'Output format'
+            cand --output 'Output format'
+            cand --org 'The JV Organization Name'
+            cand --auth 'Use an application ID which contains metadata for the authentication flow (meta.p6m.dev/authn-provider)'
+            cand -v 'Increases logging verbosity level'
+            cand --verbose 'Increases logging verbosity level'
+            cand --dev 'Use the development environment.'
+            cand -h 'Print help'
+            cand --help 'Print help'
+        }
+        &'p6m;help'= {
+            cand completions 'Generate shell completions'
+            cand workstation 'Workstation Checks and Setup'
+            cand context 'Switch Organization Contexts'
+            cand jwt 'Generate JWTs'
+            cand open 'Open an Organization Resource'
+            cand purge 'Purge Commands'
+            cand repositories 'Operations on Organization repos'
+            cand tilt 'Tilt Utilities'
+            cand sso 'Configure access to kubernetes clusters via SSO'
+            cand login 'Login to p6m services'
+            cand whoami 'Display information about the currently logged in user'
+            cand help 'Print this message or the help of the given subcommand(s)'
+        }
+        &'p6m;help;completions'= {
+        }
+        &'p6m;help;workstation'= {
+            cand check 'Workstation Checks'
+            cand setup 'Workstation Setups'
+        }
+        &'p6m;help;workstation;check'= {
+        }
+        &'p6m;help;workstation;setup'= {
+        }
+        &'p6m;help;context'= {
+        }
+        &'p6m;help;jwt'= {
+            cand insecure 'Generates an INSECURE JWT for development'
+        }
+        &'p6m;help;jwt;insecure'= {
+        }
+        &'p6m;help;open'= {
+            cand github 'Opens Github to the corresponding local repository, organization, or enterprise.'
+            cand argocd 'Opens ArgoCD to the corresponding local repository or organization'
+            cand artifactory 'Opens Artifactory to the corresponding local repository or organization'
+        }
+        &'p6m;help;open;github'= {
+        }
+        &'p6m;help;open;argocd'= {
+        }
+        &'p6m;help;open;artifactory'= {
+        }
+        &'p6m;help;purge'= {
+            cand ide-files 'Purges IDE files recursively within one or more projects.'
+            cand maven 'Purge subsets of the local Maven cache'
+        }
+        &'p6m;help;purge;ide-files'= {
+        }
+        &'p6m;help;purge;maven'= {
+        }
+        &'p6m;help;repositories'= {
+            cand pull 'Pull repos for one or more organizations'
+            cand push 'Push repos for one or many organizations'
+            cand prune 'Remove local repos that no longer exist in the GitHub org'
+            cand delete 'Delete repos for one or more repositories'
+        }
+        &'p6m;help;repositories;pull'= {
+        }
+        &'p6m;help;repositories;push'= {
+        }
+        &'p6m;help;repositories;prune'= {
+        }
+        &'p6m;help;repositories;delete'= {
+        }
+        &'p6m;help;tilt'= {
+            cand generate 'Generates a Tilt configuration for an entire organization'
+        }
+        &'p6m;help;tilt;generate'= {
+        }
+        &'p6m;help;sso'= {
+            cand aws 'Only configure SSO for AWS'
+            cand azure 'Only configure SSO for Azure'
+            cand auth0 'Only configure SSO for Auth0'
+        }
+        &'p6m;help;sso;aws'= {
+        }
+        &'p6m;help;sso;azure'= {
+        }
+        &'p6m;help;sso;auth0'= {
+        }
+        &'p6m;help;login'= {
+        }
+        &'p6m;help;whoami'= {
+        }
+        &'p6m;help;help'= {
+        }
+    ]
+    $completions[$command]
+}
+
+--- stderr
+Generating completion file for elvish...
+

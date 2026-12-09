@@ -1,0 +1,17 @@
+exit: 2
+--- stdout
+
+--- stderr
+Purge Commands
+
+Usage: p6m purge [OPTIONS] [COMMAND]
+
+Commands:
+  ide-files  Purges IDE files recursively within one or more projects.
+  maven      Purge subsets of the local Maven cache
+  help       Print this message or the help of the given subcommand(s)
+
+Options:
+  -v, --verbose...  Increases logging verbosity level
+  -h, --help        Print help
+

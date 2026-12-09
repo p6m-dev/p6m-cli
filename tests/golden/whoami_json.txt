@@ -1,0 +1,21 @@
+exit: 0
+--- stdout
+{
+  "exp": 4102444800,
+  "email": "pin@example.com",
+  "https://p6m.dev/v1/permission/login/kubernetes": "true",
+  "https://p6m.dev/v1/orgs": {
+    "org_123": "acme"
+  },
+  "https://p6m.dev/v1/org": "acme",
+  "https://p6m.dev/v1/permission": [
+    "read:things",
+    "write:things"
+  ],
+  "https://p6m.dev/v1/roles": [
+    "member"
+  ]
+}
+
+--- stderr
+

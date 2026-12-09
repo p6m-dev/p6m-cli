@@ -5,6 +5,7 @@ on:
     paths:
       - "src/**"
       - "resources/**"
+      - "tests/**"
       - "Cargo.toml"
       - "Cargo.lock"
       - "build.rs"

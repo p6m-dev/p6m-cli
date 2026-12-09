@@ -1,0 +1,6 @@
+exit: 1
+--- stdout
+
+--- stderr
+ERROR: You must be within your local ~/orgs/ directory.
+

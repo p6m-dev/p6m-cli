@@ -1,0 +1,27 @@
+exit: 0
+--- stdout
+p6m CLI
+
+Usage: p6m [OPTIONS] [COMMAND]
+
+Commands:
+  completions   Generate shell completions
+  workstation   Workstation Checks and Setup
+  context       Switch Organization Contexts
+  jwt           Generate JWTs
+  open          Open an Organization Resource
+  purge         Purge Commands
+  repositories  Operations on Organization repos [aliases: repos, repo]
+  tilt          Tilt Utilities
+  sso           Configure access to kubernetes clusters via SSO
+  login         Login to p6m services
+  whoami        Display information about the currently logged in user
+  help          Print this message or the help of the given subcommand(s)
+
+Options:
+  -v, --verbose...  Increases logging verbosity level
+  -h, --help        Print help
+  -V, --version     Print version
+
+--- stderr
+

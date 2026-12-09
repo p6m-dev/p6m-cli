@@ -1,0 +1,1379 @@
+exit: 0
+--- stdout
+#compdef p6m
+
+autoload -U is-at-least
+
+_p6m() {
+    typeset -A opt_args
+    typeset -a _arguments_options
+    local ret=1
+
+    if is-at-least 5.2; then
+        _arguments_options=(-s -S -C)
+    else
+        _arguments_options=(-s -C)
+    fi
+
+    local context curcontext="$curcontext" state line
+    _arguments "${_arguments_options[@]}" \
+'*-v[Increases logging verbosity level]' \
+'*--verbose[Increases logging verbosity level]' \
+'--dev[Use the development environment.]' \
+'-h[Print help]' \
+'--help[Print help]' \
+'-V[Print version]' \
+'--version[Print version]' \
+":: :_p6m_commands" \
+"*::: :->" \
+&& ret=0
+    case $state in
+    ()
+        words=($line[1] "${words[@]}")
+        (( CURRENT += 1 ))
+        curcontext="${curcontext%:*:*}:p6m-command-$line[1]:"
+        case $line[1] in
+            (completions)
+_arguments "${_arguments_options[@]}" \
+'*-v[Increases logging verbosity level]' \
+'*--verbose[Increases logging verbosity level]' \
+'--dev[Use the development environment.]' \
+'-h[Print help]' \
+'--help[Print help]' \
+'::generator:(bash elvish fish powershell zsh)' \
+&& ret=0
+;;
+(workstation)
+_arguments "${_arguments_options[@]}" \
+'*-v[Increases logging verbosity level]' \
+'*--verbose[Increases logging verbosity level]' \
+'--dev[Use the development environment.]' \
+'-h[Print help]' \
+'--help[Print help]' \
+":: :_p6m__workstation_commands" \
+"*::: :->workstation" \
+&& ret=0
+
+    case $state in
+    (workstation)
+        words=($line[1] "${words[@]}")
+        (( CURRENT += 1 ))
+        curcontext="${curcontext%:*:*}:p6m-workstation-command-$line[1]:"
+        case $line[1] in
+            (check)
+_arguments "${_arguments_options[@]}" \
+'*-v[Increases logging verbosity level]' \
+'*--verbose[Increases logging verbosity level]' \
+'--dev[Use the development environment.]' \
+'-h[Print help]' \
+'--help[Print help]' \
+'::ecosystem -- Ecosystem to check:(self core dotnet javascript java python kubernetes)' \
+&& ret=0
+;;
+(setup)
+_arguments "${_arguments_options[@]}" \
+'*-v[Increases logging verbosity level]' \
+'*--verbose[Increases logging verbosity level]' \
+'--dev[Use the development environment.]' \
+'-h[Print help]' \
+'--help[Print help]' \
+&& ret=0
+;;
+(help)
+_arguments "${_arguments_options[@]}" \
+":: :_p6m__workstation__help_commands" \
+"*::: :->help" \
+&& ret=0
+
+    case $state in
+    (help)
+        words=($line[1] "${words[@]}")
+        (( CURRENT += 1 ))
+        curcontext="${curcontext%:*:*}:p6m-workstation-help-command-$line[1]:"
+        case $line[1] in
+            (check)
+_arguments "${_arguments_options[@]}" \
+&& ret=0
+;;
+(setup)
+_arguments "${_arguments_options[@]}" \
+&& ret=0
+;;
+(help)
+_arguments "${_arguments_options[@]}" \
+&& ret=0
+;;
+        esac
+    ;;
+esac
+;;
+        esac
+    ;;
+esac
+;;
+(context)
+_arguments "${_arguments_options[@]}" \
+'-o+[The JV Organization Name]: : ' \
+'--org=[The JV Organization Name]: : ' \
+'-p+[The storage provider to activate for this context.]: :(artifactory cloudsmith)' \
+'--provider=[The storage provider to activate for this context.]: :(artifactory cloudsmith)' \
+'*-v[Increases logging verbosity level]' \
+'*--verbose[Increases logging verbosity level]' \
+'--dev[Use the development environment.]' \
+'-h[Print help]' \
+'--help[Print help]' \
+&& ret=0
+;;
+(jwt)
+_arguments "${_arguments_options[@]}" \
+'*-v[Increases logging verbosity level]' \
+'*--verbose[Increases logging verbosity level]' \
+'--dev[Use the development environment.]' \
+'-h[Print help]' \
+'--help[Print help]' \
+":: :_p6m__jwt_commands" \
+"*::: :->jwt" \
+&& ret=0
+
+    case $state in
+    (jwt)
+        words=($line[1] "${words[@]}")
+        (( CURRENT += 1 ))
+        curcontext="${curcontext%:*:*}:p6m-jwt-command-$line[1]:"
+        case $line[1] in
+            (insecure)
+_arguments "${_arguments_options[@]}" \
+'-e+[An integer in days that must be 1 or more]: : ' \
+'--expire-days=[An integer in days that must be 1 or more]: : ' \
+'*-v[Increases logging verbosity level]' \
+'*--verbose[Increases logging verbosity level]' \
+'--dev[Use the development environment.]' \
+'-h[Print help]' \
+'--help[Print help]' \
+&& ret=0
+;;
+(help)
+_arguments "${_arguments_options[@]}" \
+":: :_p6m__jwt__help_commands" \
+"*::: :->help" \
+&& ret=0
+
+    case $state in
+    (help)
+        words=($line[1] "${words[@]}")
+        (( CURRENT += 1 ))
+        curcontext="${curcontext%:*:*}:p6m-jwt-help-command-$line[1]:"
+        case $line[1] in
+            (insecure)
+_arguments "${_arguments_options[@]}" \
+&& ret=0
+;;
+(help)
+_arguments "${_arguments_options[@]}" \
+&& ret=0
+;;
+        esac
+    ;;
+esac
+;;
+        esac
+    ;;
+esac
+;;
+(open)
+_arguments "${_arguments_options[@]}" \
+'*-v[Increases logging verbosity level]' \
+'*--verbose[Increases logging verbosity level]' \
+'--dev[Use the development environment.]' \
+'-h[Print help]' \
+'--help[Print help]' \
+":: :_p6m__open_commands" \
+"*::: :->open" \
+&& ret=0
+
+    case $state in
+    (open)
+        words=($line[1] "${words[@]}")
+        (( CURRENT += 1 ))
+        curcontext="${curcontext%:*:*}:p6m-open-command-$line[1]:"
+        case $line[1] in
+            (github)
+_arguments "${_arguments_options[@]}" \
+'*-v[Increases logging verbosity level]' \
+'*--verbose[Increases logging verbosity level]' \
+'--dev[Use the development environment.]' \
+'-h[Print help]' \
+'--help[Print help]' \
+&& ret=0
+;;
+(argocd)
+_arguments "${_arguments_options[@]}" \
+'*-v[Increases logging verbosity level]' \
+'*--verbose[Increases logging verbosity level]' \
+'--dev[Use the development environment.]' \
+'-h[Print help]' \
+'--help[Print help]' \
+&& ret=0
+;;
+(artifactory)
+_arguments "${_arguments_options[@]}" \
+'*-v[Increases logging verbosity level]' \
+'*--verbose[Increases logging verbosity level]' \
+'--dev[Use the development environment.]' \
+'-h[Print help]' \
+'--help[Print help]' \
+&& ret=0
+;;
+(help)
+_arguments "${_arguments_options[@]}" \
+":: :_p6m__open__help_commands" \
+"*::: :->help" \
+&& ret=0
+
+    case $state in
+    (help)
+        words=($line[1] "${words[@]}")
+        (( CURRENT += 1 ))
+        curcontext="${curcontext%:*:*}:p6m-open-help-command-$line[1]:"
+        case $line[1] in
+            (github)
+_arguments "${_arguments_options[@]}" \
+&& ret=0
+;;
+(argocd)
+_arguments "${_arguments_options[@]}" \
+&& ret=0
+;;
+(artifactory)
+_arguments "${_arguments_options[@]}" \
+&& ret=0
+;;
+(help)
+_arguments "${_arguments_options[@]}" \
+&& ret=0
+;;
+        esac
+    ;;
+esac
+;;
+        esac
+    ;;
+esac
+;;
+(purge)
+_arguments "${_arguments_options[@]}" \
+'*-v[Increases logging verbosity level]' \
+'*--verbose[Increases logging verbosity level]' \
+'--dev[Use the development environment.]' \
+'-h[Print help]' \
+'--help[Print help]' \
+":: :_p6m__purge_commands" \
+"*::: :->purge" \
+&& ret=0
+
+    case $state in
+    (purge)
+        words=($line[1] "${words[@]}")
+        (( CURRENT += 1 ))
+        curcontext="${curcontext%:*:*}:p6m-purge-command-$line[1]:"
+        case $line[1] in
+            (ide-files)
+_arguments "${_arguments_options[@]}" \
+'--dry-run[]' \
+'*-v[Increases logging verbosity level]' \
+'*--verbose[Increases logging verbosity level]' \
+'--dev[Use the development environment.]' \
+'-h[Print help]' \
+'--help[Print help]' \
+&& ret=0
+;;
+(maven)
+_arguments "${_arguments_options[@]}" \
+'*-v[Increases logging verbosity level]' \
+'*--verbose[Increases logging verbosity level]' \
+'--dev[Use the development environment.]' \
+'-h[Print help]' \
+'--help[Print help]' \
+':path -- Specifies the path to purge as a subset of the Maven coordinates.:' \
+&& ret=0
+;;
+(help)
+_arguments "${_arguments_options[@]}" \
+":: :_p6m__purge__help_commands" \
+"*::: :->help" \
+&& ret=0
+
+    case $state in
+    (help)
+        words=($line[1] "${words[@]}")
+        (( CURRENT += 1 ))
+        curcontext="${curcontext%:*:*}:p6m-purge-help-command-$line[1]:"
+        case $line[1] in
+            (ide-files)
+_arguments "${_arguments_options[@]}" \
+&& ret=0
+;;
+(maven)
+_arguments "${_arguments_options[@]}" \
+&& ret=0
+;;
+(help)
+_arguments "${_arguments_options[@]}" \
+&& ret=0
+;;
+        esac
+    ;;
+esac
+;;
+        esac
+    ;;
+esac
+;;
+(repositories)
+_arguments "${_arguments_options[@]}" \
+'*-v[Increases logging verbosity level]' \
+'*--verbose[Increases logging verbosity level]' \
+'--dev[Use the development environment.]' \
+'-h[Print help]' \
+'--help[Print help]' \
+":: :_p6m__repositories_commands" \
+"*::: :->repositories" \
+&& ret=0
+
+    case $state in
+    (repositories)
+        words=($line[1] "${words[@]}")
+        (( CURRENT += 1 ))
+        curcontext="${curcontext%:*:*}:p6m-repositories-command-$line[1]:"
+        case $line[1] in
+            (pull)
+_arguments "${_arguments_options[@]}" \
+'-o+[The JV Organization Name]: : ' \
+'--org=[The JV Organization Name]: : ' \
+'-p[Prunes projects that no longer exist on Github]' \
+'--prune[Prunes projects that no longer exist on Github]' \
+'-a[Include repositories that already exist locally]' \
+'--all[Include repositories that already exist locally]' \
+'-d[Don'\''t actually pull or prune anything]' \
+'--dry-run[Don'\''t actually pull or prune anything]' \
+'*-v[Increases logging verbosity level]' \
+'*--verbose[Increases logging verbosity level]' \
+'--dev[Use the development environment.]' \
+'-h[Print help]' \
+'--help[Print help]' \
+&& ret=0
+;;
+(push)
+_arguments "${_arguments_options[@]}" \
+'-a[Include repositories that already contain a .git repo]' \
+'--all[Include repositories that already contain a .git repo]' \
+'-d[Don'\''t actually push anything]' \
+'--dry-run[Don'\''t actually push anything]' \
+'*-v[Increases logging verbosity level]' \
+'*--verbose[Increases logging verbosity level]' \
+'--dev[Use the development environment.]' \
+'-h[Print help]' \
+'--help[Print help]' \
+&& ret=0
+;;
+(prune)
+_arguments "${_arguments_options[@]}" \
+'-o+[The JV Organization Name]: : ' \
+'--org=[The JV Organization Name]: : ' \
+'-d[Don'\''t actually prune anything]' \
+'--dry-run[Don'\''t actually prune anything]' \
+'*-v[Increases logging verbosity level]' \
+'*--verbose[Increases logging verbosity level]' \
+'--dev[Use the development environment.]' \
+'-h[Print help]' \
+'--help[Print help]' \
+&& ret=0
+;;
+(delete)
+_arguments "${_arguments_options[@]}" \
+'-d[Don'\''t actually delete anything]' \
+'--dry-run[Don'\''t actually delete anything]' \
+'*-v[Increases logging verbosity level]' \
+'*--verbose[Increases logging verbosity level]' \
+'--dev[Use the development environment.]' \
+'-h[Print help]' \
+'--help[Print help]' \
+&& ret=0
+;;
+(help)
+_arguments "${_arguments_options[@]}" \
+":: :_p6m__repositories__help_commands" \
+"*::: :->help" \
+&& ret=0
+
+    case $state in
+    (help)
+        words=($line[1] "${words[@]}")
+        (( CURRENT += 1 ))
+        curcontext="${curcontext%:*:*}:p6m-repositories-help-command-$line[1]:"
+        case $line[1] in
+            (pull)
+_arguments "${_arguments_options[@]}" \
+&& ret=0
+;;
+(push)
+_arguments "${_arguments_options[@]}" \
+&& ret=0
+;;
+(prune)
+_arguments "${_arguments_options[@]}" \
+&& ret=0
+;;
+(delete)
+_arguments "${_arguments_options[@]}" \
+&& ret=0
+;;
+(help)
+_arguments "${_arguments_options[@]}" \
+&& ret=0
+;;
+        esac
+    ;;
+esac
+;;
+        esac
+    ;;
+esac
+;;
+(tilt)
+_arguments "${_arguments_options[@]}" \
+'*-v[Increases logging verbosity level]' \
+'*--verbose[Increases logging verbosity level]' \
+'--dev[Use the development environment.]' \
+'-h[Print help]' \
+'--help[Print help]' \
+":: :_p6m__tilt_commands" \
+"*::: :->tilt" \
+&& ret=0
+
+    case $state in
+    (tilt)
+        words=($line[1] "${words[@]}")
+        (( CURRENT += 1 ))
+        curcontext="${curcontext%:*:*}:p6m-tilt-command-$line[1]:"
+        case $line[1] in
+            (generate)
+_arguments "${_arguments_options[@]}" \
+'*-v[Increases logging verbosity level]' \
+'*--verbose[Increases logging verbosity level]' \
+'--dev[Use the development environment.]' \
+'-h[Print help]' \
+'--help[Print help]' \
+&& ret=0
+;;
+(help)
+_arguments "${_arguments_options[@]}" \
+":: :_p6m__tilt__help_commands" \
+"*::: :->help" \
+&& ret=0
+
+    case $state in
+    (help)
+        words=($line[1] "${words[@]}")
+        (( CURRENT += 1 ))
+        curcontext="${curcontext%:*:*}:p6m-tilt-help-command-$line[1]:"
+        case $line[1] in
+            (generate)
+_arguments "${_arguments_options[@]}" \
+&& ret=0
+;;
+(help)
+_arguments "${_arguments_options[@]}" \
+&& ret=0
+;;
+        esac
+    ;;
+esac
+;;
+        esac
+    ;;
+esac
+;;
+(sso)
+_arguments "${_arguments_options[@]}" \
+'*-v[Increases logging verbosity level]' \
+'*--verbose[Increases logging verbosity level]' \
+'--dev[Use the development environment.]' \
+'-h[Print help]' \
+'--help[Print help]' \
+":: :_p6m__sso_commands" \
+"*::: :->sso" \
+&& ret=0
+
+    case $state in
+    (sso)
+        words=($line[1] "${words[@]}")
+        (( CURRENT += 1 ))
+        curcontext="${curcontext%:*:*}:p6m-sso-command-$line[1]:"
+        case $line[1] in
+            (aws)
+_arguments "${_arguments_options[@]}" \
+'*-v[Increases logging verbosity level]' \
+'*--verbose[Increases logging verbosity level]' \
+'--dev[Use the development environment.]' \
+'-h[Print help]' \
+'--help[Print help]' \
+&& ret=0
+;;
+(azure)
+_arguments "${_arguments_options[@]}" \
+'*-v[Increases logging verbosity level]' \
+'*--verbose[Increases logging verbosity level]' \
+'--dev[Use the development environment.]' \
+'-h[Print help]' \
+'--help[Print help]' \
+&& ret=0
+;;
+(auth0)
+_arguments "${_arguments_options[@]}" \
+'*-v[Increases logging verbosity level]' \
+'*--verbose[Increases logging verbosity level]' \
+'--dev[Use the development environment.]' \
+'-h[Print help]' \
+'--help[Print help]' \
+&& ret=0
+;;
+(help)
+_arguments "${_arguments_options[@]}" \
+":: :_p6m__sso__help_commands" \
+"*::: :->help" \
+&& ret=0
+
+    case $state in
+    (help)
+        words=($line[1] "${words[@]}")
+        (( CURRENT += 1 ))
+        curcontext="${curcontext%:*:*}:p6m-sso-help-command-$line[1]:"
+        case $line[1] in
+            (aws)
+_arguments "${_arguments_options[@]}" \
+&& ret=0
+;;
+(azure)
+_arguments "${_arguments_options[@]}" \
+&& ret=0
+;;
+(auth0)
+_arguments "${_arguments_options[@]}" \
+&& ret=0
+;;
+(help)
+_arguments "${_arguments_options[@]}" \
+&& ret=0
+;;
+        esac
+    ;;
+esac
+;;
+        esac
+    ;;
+esac
+;;
+(login)
+_arguments "${_arguments_options[@]}" \
+'--org=[The JV Organization Name]: : ' \
+'-r[Refresh access tokens]' \
+'--refresh[Refresh access tokens]' \
+'*-v[Increases logging verbosity level]' \
+'*--verbose[Increases logging verbosity level]' \
+'--dev[Use the development environment.]' \
+'-h[Print help]' \
+'--help[Print help]' \
+&& ret=0
+;;
+(whoami)
+_arguments "${_arguments_options[@]}" \
+'-o+[Output format]: :(default json k8s-auth access-token id-token)' \
+'--output=[Output format]: :(default json k8s-auth access-token id-token)' \
+'--org=[The JV Organization Name]: : ' \
+'--auth=[Use an application ID which contains metadata for the authentication flow (meta.p6m.dev/authn-provider)]: : ' \
+'*-v[Increases logging verbosity level]' \
+'*--verbose[Increases logging verbosity level]' \
+'--dev[Use the development environment.]' \
+'-h[Print help]' \
+'--help[Print help]' \
+&& ret=0
+;;
+(help)
+_arguments "${_arguments_options[@]}" \
+":: :_p6m__help_commands" \
+"*::: :->help" \
+&& ret=0
+
+    case $state in
+    (help)
+        words=($line[1] "${words[@]}")
+        (( CURRENT += 1 ))
+        curcontext="${curcontext%:*:*}:p6m-help-command-$line[1]:"
+        case $line[1] in
+            (completions)
+_arguments "${_arguments_options[@]}" \
+&& ret=0
+;;
+(workstation)
+_arguments "${_arguments_options[@]}" \
+":: :_p6m__help__workstation_commands" \
+"*::: :->workstation" \
+&& ret=0
+
+    case $state in
+    (workstation)
+        words=($line[1] "${words[@]}")
+        (( CURRENT += 1 ))
+        curcontext="${curcontext%:*:*}:p6m-help-workstation-command-$line[1]:"
+        case $line[1] in
+            (check)
+_arguments "${_arguments_options[@]}" \
+&& ret=0
+;;
+(setup)
+_arguments "${_arguments_options[@]}" \
+&& ret=0
+;;
+        esac
+    ;;
+esac
+;;
+(context)
+_arguments "${_arguments_options[@]}" \
+&& ret=0
+;;
+(jwt)
+_arguments "${_arguments_options[@]}" \
+":: :_p6m__help__jwt_commands" \
+"*::: :->jwt" \
+&& ret=0
+
+    case $state in
+    (jwt)
+        words=($line[1] "${words[@]}")
+        (( CURRENT += 1 ))
+        curcontext="${curcontext%:*:*}:p6m-help-jwt-command-$line[1]:"
+        case $line[1] in
+            (insecure)
+_arguments "${_arguments_options[@]}" \
+&& ret=0
+;;
+        esac
+    ;;
+esac
+;;
+(open)
+_arguments "${_arguments_options[@]}" \
+":: :_p6m__help__open_commands" \
+"*::: :->open" \
+&& ret=0
+
+    case $state in
+    (open)
+        words=($line[1] "${words[@]}")
+        (( CURRENT += 1 ))
+        curcontext="${curcontext%:*:*}:p6m-help-open-command-$line[1]:"
+        case $line[1] in
+            (github)
+_arguments "${_arguments_options[@]}" \
+&& ret=0
+;;
+(argocd)
+_arguments "${_arguments_options[@]}" \
+&& ret=0
+;;
+(artifactory)
+_arguments "${_arguments_options[@]}" \
+&& ret=0
+;;
+        esac
+    ;;
+esac
+;;
+(purge)
+_arguments "${_arguments_options[@]}" \
+":: :_p6m__help__purge_commands" \
+"*::: :->purge" \
+&& ret=0
+
+    case $state in
+    (purge)
+        words=($line[1] "${words[@]}")
+        (( CURRENT += 1 ))
+        curcontext="${curcontext%:*:*}:p6m-help-purge-command-$line[1]:"
+        case $line[1] in
+            (ide-files)
+_arguments "${_arguments_options[@]}" \
+&& ret=0
+;;
+(maven)
+_arguments "${_arguments_options[@]}" \
+&& ret=0
+;;
+        esac
+    ;;
+esac
+;;
+(repositories)
+_arguments "${_arguments_options[@]}" \
+":: :_p6m__help__repositories_commands" \
+"*::: :->repositories" \
+&& ret=0
+
+    case $state in
+    (repositories)
+        words=($line[1] "${words[@]}")
+        (( CURRENT += 1 ))
+        curcontext="${curcontext%:*:*}:p6m-help-repositories-command-$line[1]:"
+        case $line[1] in
+            (pull)
+_arguments "${_arguments_options[@]}" \
+&& ret=0
+;;
+(push)
+_arguments "${_arguments_options[@]}" \
+&& ret=0
+;;
+(prune)
+_arguments "${_arguments_options[@]}" \
+&& ret=0
+;;
+(delete)
+_arguments "${_arguments_options[@]}" \
+&& ret=0
+;;
+        esac
+    ;;
+esac
+;;
+(tilt)
+_arguments "${_arguments_options[@]}" \
+":: :_p6m__help__tilt_commands" \
+"*::: :->tilt" \
+&& ret=0
+
+    case $state in
+    (tilt)
+        words=($line[1] "${words[@]}")
+        (( CURRENT += 1 ))
+        curcontext="${curcontext%:*:*}:p6m-help-tilt-command-$line[1]:"
+        case $line[1] in
+            (generate)
+_arguments "${_arguments_options[@]}" \
+&& ret=0
+;;
+        esac
+    ;;
+esac
+;;
+(sso)
+_arguments "${_arguments_options[@]}" \
+":: :_p6m__help__sso_commands" \
+"*::: :->sso" \
+&& ret=0
+
+    case $state in
+    (sso)
+        words=($line[1] "${words[@]}")
+        (( CURRENT += 1 ))
+        curcontext="${curcontext%:*:*}:p6m-help-sso-command-$line[1]:"
+        case $line[1] in
+            (aws)
+_arguments "${_arguments_options[@]}" \
+&& ret=0
+;;
+(azure)
+_arguments "${_arguments_options[@]}" \
+&& ret=0
+;;
+(auth0)
+_arguments "${_arguments_options[@]}" \
+&& ret=0
+;;
+        esac
+    ;;
+esac
+;;
+(login)
+_arguments "${_arguments_options[@]}" \
+&& ret=0
+;;
+(whoami)
+_arguments "${_arguments_options[@]}" \
+&& ret=0
+;;
+(help)
+_arguments "${_arguments_options[@]}" \
+&& ret=0
+;;
+        esac
+    ;;
+esac
+;;
+        esac
+    ;;
+esac
+}
+
+(( $+functions[_p6m_commands] )) ||
+_p6m_commands() {
+    local commands; commands=(
+'completions:Generate shell completions' \
+'workstation:Workstation Checks and Setup' \
+'context:Switch Organization Contexts' \
+'jwt:Generate JWTs' \
+'open:Open an Organization Resource' \
+'purge:Purge Commands' \
+'repositories:Operations on Organization repos' \
+'repos:Operations on Organization repos' \
+'repo:Operations on Organization repos' \
+'tilt:Tilt Utilities' \
+'sso:Configure access to kubernetes clusters via SSO' \
+'login:Login to p6m services' \
+'whoami:Display information about the currently logged in user' \
+'help:Print this message or the help of the given subcommand(s)' \
+    )
+    _describe -t commands 'p6m commands' commands "$@"
+}
+(( $+functions[_p6m__help__open__argocd_commands] )) ||
+_p6m__help__open__argocd_commands() {
+    local commands; commands=()
+    _describe -t commands 'p6m help open argocd commands' commands "$@"
+}
+(( $+functions[_p6m__open__argocd_commands] )) ||
+_p6m__open__argocd_commands() {
+    local commands; commands=()
+    _describe -t commands 'p6m open argocd commands' commands "$@"
+}
+(( $+functions[_p6m__open__help__argocd_commands] )) ||
+_p6m__open__help__argocd_commands() {
+    local commands; commands=()
+    _describe -t commands 'p6m open help argocd commands' commands "$@"
+}
+(( $+functions[_p6m__help__open__artifactory_commands] )) ||
+_p6m__help__open__artifactory_commands() {
+    local commands; commands=()
+    _describe -t commands 'p6m help open artifactory commands' commands "$@"
+}
+(( $+functions[_p6m__open__artifactory_commands] )) ||
+_p6m__open__artifactory_commands() {
+    local commands; commands=()
+    _describe -t commands 'p6m open artifactory commands' commands "$@"
+}
+(( $+functions[_p6m__open__help__artifactory_commands] )) ||
+_p6m__open__help__artifactory_commands() {
+    local commands; commands=()
+    _describe -t commands 'p6m open help artifactory commands' commands "$@"
+}
+(( $+functions[_p6m__help__sso__auth0_commands] )) ||
+_p6m__help__sso__auth0_commands() {
+    local commands; commands=()
+    _describe -t commands 'p6m help sso auth0 commands' commands "$@"
+}
+(( $+functions[_p6m__sso__auth0_commands] )) ||
+_p6m__sso__auth0_commands() {
+    local commands; commands=()
+    _describe -t commands 'p6m sso auth0 commands' commands "$@"
+}
+(( $+functions[_p6m__sso__help__auth0_commands] )) ||
+_p6m__sso__help__auth0_commands() {
+    local commands; commands=()
+    _describe -t commands 'p6m sso help auth0 commands' commands "$@"
+}
+(( $+functions[_p6m__help__sso__aws_commands] )) ||
+_p6m__help__sso__aws_commands() {
+    local commands; commands=()
+    _describe -t commands 'p6m help sso aws commands' commands "$@"
+}
+(( $+functions[_p6m__sso__aws_commands] )) ||
+_p6m__sso__aws_commands() {
+    local commands; commands=()
+    _describe -t commands 'p6m sso aws commands' commands "$@"
+}
+(( $+functions[_p6m__sso__help__aws_commands] )) ||
+_p6m__sso__help__aws_commands() {
+    local commands; commands=()
+    _describe -t commands 'p6m sso help aws commands' commands "$@"
+}
+(( $+functions[_p6m__help__sso__azure_commands] )) ||
+_p6m__help__sso__azure_commands() {
+    local commands; commands=()
+    _describe -t commands 'p6m help sso azure commands' commands "$@"
+}
+(( $+functions[_p6m__sso__azure_commands] )) ||
+_p6m__sso__azure_commands() {
+    local commands; commands=()
+    _describe -t commands 'p6m sso azure commands' commands "$@"
+}
+(( $+functions[_p6m__sso__help__azure_commands] )) ||
+_p6m__sso__help__azure_commands() {
+    local commands; commands=()
+    _describe -t commands 'p6m sso help azure commands' commands "$@"
+}
+(( $+functions[_p6m__help__workstation__check_commands] )) ||
+_p6m__help__workstation__check_commands() {
+    local commands; commands=()
+    _describe -t commands 'p6m help workstation check commands' commands "$@"
+}
+(( $+functions[_p6m__workstation__check_commands] )) ||
+_p6m__workstation__check_commands() {
+    local commands; commands=()
+    _describe -t commands 'p6m workstation check commands' commands "$@"
+}
+(( $+functions[_p6m__workstation__help__check_commands] )) ||
+_p6m__workstation__help__check_commands() {
+    local commands; commands=()
+    _describe -t commands 'p6m workstation help check commands' commands "$@"
+}
+(( $+functions[_p6m__completions_commands] )) ||
+_p6m__completions_commands() {
+    local commands; commands=()
+    _describe -t commands 'p6m completions commands' commands "$@"
+}
+(( $+functions[_p6m__help__completions_commands] )) ||
+_p6m__help__completions_commands() {
+    local commands; commands=()
+    _describe -t commands 'p6m help completions commands' commands "$@"
+}
+(( $+functions[_p6m__context_commands] )) ||
+_p6m__context_commands() {
+    local commands; commands=()
+    _describe -t commands 'p6m context commands' commands "$@"
+}
+(( $+functions[_p6m__help__context_commands] )) ||
+_p6m__help__context_commands() {
+    local commands; commands=()
+    _describe -t commands 'p6m help context commands' commands "$@"
+}
+(( $+functions[_p6m__help__repositories__delete_commands] )) ||
+_p6m__help__repositories__delete_commands() {
+    local commands; commands=()
+    _describe -t commands 'p6m help repositories delete commands' commands "$@"
+}
+(( $+functions[_p6m__repositories__delete_commands] )) ||
+_p6m__repositories__delete_commands() {
+    local commands; commands=()
+    _describe -t commands 'p6m repositories delete commands' commands "$@"
+}
+(( $+functions[_p6m__repositories__help__delete_commands] )) ||
+_p6m__repositories__help__delete_commands() {
+    local commands; commands=()
+    _describe -t commands 'p6m repositories help delete commands' commands "$@"
+}
+(( $+functions[_p6m__help__tilt__generate_commands] )) ||
+_p6m__help__tilt__generate_commands() {
+    local commands; commands=()
+    _describe -t commands 'p6m help tilt generate commands' commands "$@"
+}
+(( $+functions[_p6m__tilt__generate_commands] )) ||
+_p6m__tilt__generate_commands() {
+    local commands; commands=()
+    _describe -t commands 'p6m tilt generate commands' commands "$@"
+}
+(( $+functions[_p6m__tilt__help__generate_commands] )) ||
+_p6m__tilt__help__generate_commands() {
+    local commands; commands=()
+    _describe -t commands 'p6m tilt help generate commands' commands "$@"
+}
+(( $+functions[_p6m__help__open__github_commands] )) ||
+_p6m__help__open__github_commands() {
+    local commands; commands=()
+    _describe -t commands 'p6m help open github commands' commands "$@"
+}
+(( $+functions[_p6m__open__github_commands] )) ||
+_p6m__open__github_commands() {
+    local commands; commands=()
+    _describe -t commands 'p6m open github commands' commands "$@"
+}
+(( $+functions[_p6m__open__help__github_commands] )) ||
+_p6m__open__help__github_commands() {
+    local commands; commands=()
+    _describe -t commands 'p6m open help github commands' commands "$@"
+}
+(( $+functions[_p6m__help_commands] )) ||
+_p6m__help_commands() {
+    local commands; commands=(
+'completions:Generate shell completions' \
+'workstation:Workstation Checks and Setup' \
+'context:Switch Organization Contexts' \
+'jwt:Generate JWTs' \
+'open:Open an Organization Resource' \
+'purge:Purge Commands' \
+'repositories:Operations on Organization repos' \
+'tilt:Tilt Utilities' \
+'sso:Configure access to kubernetes clusters via SSO' \
+'login:Login to p6m services' \
+'whoami:Display information about the currently logged in user' \
+'help:Print this message or the help of the given subcommand(s)' \
+    )
+    _describe -t commands 'p6m help commands' commands "$@"
+}
+(( $+functions[_p6m__help__help_commands] )) ||
+_p6m__help__help_commands() {
+    local commands; commands=()
+    _describe -t commands 'p6m help help commands' commands "$@"
+}
+(( $+functions[_p6m__jwt__help_commands] )) ||
+_p6m__jwt__help_commands() {
+    local commands; commands=(
+'insecure:Generates an INSECURE JWT for development' \
+'help:Print this message or the help of the given subcommand(s)' \
+    )
+    _describe -t commands 'p6m jwt help commands' commands "$@"
+}
+(( $+functions[_p6m__jwt__help__help_commands] )) ||
+_p6m__jwt__help__help_commands() {
+    local commands; commands=()
+    _describe -t commands 'p6m jwt help help commands' commands "$@"
+}
+(( $+functions[_p6m__open__help_commands] )) ||
+_p6m__open__help_commands() {
+    local commands; commands=(
+'github:Opens Github to the corresponding local repository, organization, or enterprise.' \
+'argocd:Opens ArgoCD to the corresponding local repository or organization' \
+'artifactory:Opens Artifactory to the corresponding local repository or organization' \
+'help:Print this message or the help of the given subcommand(s)' \
+    )
+    _describe -t commands 'p6m open help commands' commands "$@"
+}
+(( $+functions[_p6m__open__help__help_commands] )) ||
+_p6m__open__help__help_commands() {
+    local commands; commands=()
+    _describe -t commands 'p6m open help help commands' commands "$@"
+}
+(( $+functions[_p6m__purge__help_commands] )) ||
+_p6m__purge__help_commands() {
+    local commands; commands=(
+'ide-files:Purges IDE files recursively within one or more projects.' \
+'maven:Purge subsets of the local Maven cache' \
+'help:Print this message or the help of the given subcommand(s)' \
+    )
+    _describe -t commands 'p6m purge help commands' commands "$@"
+}
+(( $+functions[_p6m__purge__help__help_commands] )) ||
+_p6m__purge__help__help_commands() {
+    local commands; commands=()
+    _describe -t commands 'p6m purge help help commands' commands "$@"
+}
+(( $+functions[_p6m__repositories__help_commands] )) ||
+_p6m__repositories__help_commands() {
+    local commands; commands=(
+'pull:Pull repos for one or more organizations' \
+'push:Push repos for one or many organizations' \
+'prune:Remove local repos that no longer exist in the GitHub org' \
+'delete:Delete repos for one or more repositories' \
+'help:Print this message or the help of the given subcommand(s)' \
+    )
+    _describe -t commands 'p6m repositories help commands' commands "$@"
+}
+(( $+functions[_p6m__repositories__help__help_commands] )) ||
+_p6m__repositories__help__help_commands() {
+    local commands; commands=()
+    _describe -t commands 'p6m repositories help help commands' commands "$@"
+}
+(( $+functions[_p6m__sso__help_commands] )) ||
+_p6m__sso__help_commands() {
+    local commands; commands=(
+'aws:Only configure SSO for AWS' \
+'azure:Only configure SSO for Azure' \
+'auth0:Only configure SSO for Auth0' \
+'help:Print this message or the help of the given subcommand(s)' \
+    )
+    _describe -t commands 'p6m sso help commands' commands "$@"
+}
+(( $+functions[_p6m__sso__help__help_commands] )) ||
+_p6m__sso__help__help_commands() {
+    local commands; commands=()
+    _describe -t commands 'p6m sso help help commands' commands "$@"
+}
+(( $+functions[_p6m__tilt__help_commands] )) ||
+_p6m__tilt__help_commands() {
+    local commands; commands=(
+'generate:Generates a Tilt configuration for an entire organization' \
+'help:Print this message or the help of the given subcommand(s)' \
+    )
+    _describe -t commands 'p6m tilt help commands' commands "$@"
+}
+(( $+functions[_p6m__tilt__help__help_commands] )) ||
+_p6m__tilt__help__help_commands() {
+    local commands; commands=()
+    _describe -t commands 'p6m tilt help help commands' commands "$@"
+}
+(( $+functions[_p6m__workstation__help_commands] )) ||
+_p6m__workstation__help_commands() {
+    local commands; commands=(
+'check:Workstation Checks' \
+'setup:Workstation Setups' \
+'help:Print this message or the help of the given subcommand(s)' \
+    )
+    _describe -t commands 'p6m workstation help commands' commands "$@"
+}
+(( $+functions[_p6m__workstation__help__help_commands] )) ||
+_p6m__workstation__help__help_commands() {
+    local commands; commands=()
+    _describe -t commands 'p6m workstation help help commands' commands "$@"
+}
+(( $+functions[_p6m__help__purge__ide-files_commands] )) ||
+_p6m__help__purge__ide-files_commands() {
+    local commands; commands=()
+    _describe -t commands 'p6m help purge ide-files commands' commands "$@"
+}
+(( $+functions[_p6m__purge__help__ide-files_commands] )) ||
+_p6m__purge__help__ide-files_commands() {
+    local commands; commands=()
+    _describe -t commands 'p6m purge help ide-files commands' commands "$@"
+}
+(( $+functions[_p6m__purge__ide-files_commands] )) ||
+_p6m__purge__ide-files_commands() {
+    local commands; commands=()
+    _describe -t commands 'p6m purge ide-files commands' commands "$@"
+}
+(( $+functions[_p6m__help__jwt__insecure_commands] )) ||
+_p6m__help__jwt__insecure_commands() {
+    local commands; commands=()
+    _describe -t commands 'p6m help jwt insecure commands' commands "$@"
+}
+(( $+functions[_p6m__jwt__help__insecure_commands] )) ||
+_p6m__jwt__help__insecure_commands() {
+    local commands; commands=()
+    _describe -t commands 'p6m jwt help insecure commands' commands "$@"
+}
+(( $+functions[_p6m__jwt__insecure_commands] )) ||
+_p6m__jwt__insecure_commands() {
+    local commands; commands=()
+    _describe -t commands 'p6m jwt insecure commands' commands "$@"
+}
+(( $+functions[_p6m__help__jwt_commands] )) ||
+_p6m__help__jwt_commands() {
+    local commands; commands=(
+'insecure:Generates an INSECURE JWT for development' \
+    )
+    _describe -t commands 'p6m help jwt commands' commands "$@"
+}
+(( $+functions[_p6m__jwt_commands] )) ||
+_p6m__jwt_commands() {
+    local commands; commands=(
+'insecure:Generates an INSECURE JWT for development' \
+'help:Print this message or the help of the given subcommand(s)' \
+    )
+    _describe -t commands 'p6m jwt commands' commands "$@"
+}
+(( $+functions[_p6m__help__login_commands] )) ||
+_p6m__help__login_commands() {
+    local commands; commands=()
+    _describe -t commands 'p6m help login commands' commands "$@"
+}
+(( $+functions[_p6m__login_commands] )) ||
+_p6m__login_commands() {
+    local commands; commands=()
+    _describe -t commands 'p6m login commands' commands "$@"
+}
+(( $+functions[_p6m__help__purge__maven_commands] )) ||
+_p6m__help__purge__maven_commands() {
+    local commands; commands=()
+    _describe -t commands 'p6m help purge maven commands' commands "$@"
+}
+(( $+functions[_p6m__purge__help__maven_commands] )) ||
+_p6m__purge__help__maven_commands() {
+    local commands; commands=()
+    _describe -t commands 'p6m purge help maven commands' commands "$@"
+}
+(( $+functions[_p6m__purge__maven_commands] )) ||
+_p6m__purge__maven_commands() {
+    local commands; commands=()
+    _describe -t commands 'p6m purge maven commands' commands "$@"
+}
+(( $+functions[_p6m__help__open_commands] )) ||
+_p6m__help__open_commands() {
+    local commands; commands=(
+'github:Opens Github to the corresponding local repository, organization, or enterprise.' \
+'argocd:Opens ArgoCD to the corresponding local repository or organization' \
+'artifactory:Opens Artifactory to the corresponding local repository or organization' \
+    )
+    _describe -t commands 'p6m help open commands' commands "$@"
+}
+(( $+functions[_p6m__open_commands] )) ||
+_p6m__open_commands() {
+    local commands; commands=(
+'github:Opens Github to the corresponding local repository, organization, or enterprise.' \
+'gh:Opens Github to the corresponding local repository, organization, or enterprise.' \
+'argocd:Opens ArgoCD to the corresponding local repository or organization' \
+'argo:Opens ArgoCD to the corresponding local repository or organization' \
+'acd:Opens ArgoCD to the corresponding local repository or organization' \
+'artifactory:Opens Artifactory to the corresponding local repository or organization' \
+'af:Opens Artifactory to the corresponding local repository or organization' \
+'help:Print this message or the help of the given subcommand(s)' \
+    )
+    _describe -t commands 'p6m open commands' commands "$@"
+}
+(( $+functions[_p6m__help__repositories__prune_commands] )) ||
+_p6m__help__repositories__prune_commands() {
+    local commands; commands=()
+    _describe -t commands 'p6m help repositories prune commands' commands "$@"
+}
+(( $+functions[_p6m__repositories__help__prune_commands] )) ||
+_p6m__repositories__help__prune_commands() {
+    local commands; commands=()
+    _describe -t commands 'p6m repositories help prune commands' commands "$@"
+}
+(( $+functions[_p6m__repositories__prune_commands] )) ||
+_p6m__repositories__prune_commands() {
+    local commands; commands=()
+    _describe -t commands 'p6m repositories prune commands' commands "$@"
+}
+(( $+functions[_p6m__help__repositories__pull_commands] )) ||
+_p6m__help__repositories__pull_commands() {
+    local commands; commands=()
+    _describe -t commands 'p6m help repositories pull commands' commands "$@"
+}
+(( $+functions[_p6m__repositories__help__pull_commands] )) ||
+_p6m__repositories__help__pull_commands() {
+    local commands; commands=()
+    _describe -t commands 'p6m repositories help pull commands' commands "$@"
+}
+(( $+functions[_p6m__repositories__pull_commands] )) ||
+_p6m__repositories__pull_commands() {
+    local commands; commands=()
+    _describe -t commands 'p6m repositories pull commands' commands "$@"
+}
+(( $+functions[_p6m__help__purge_commands] )) ||
+_p6m__help__purge_commands() {
+    local commands; commands=(
+'ide-files:Purges IDE files recursively within one or more projects.' \
+'maven:Purge subsets of the local Maven cache' \
+    )
+    _describe -t commands 'p6m help purge commands' commands "$@"
+}
+(( $+functions[_p6m__purge_commands] )) ||
+_p6m__purge_commands() {
+    local commands; commands=(
+'ide-files:Purges IDE files recursively within one or more projects.' \
+'maven:Purge subsets of the local Maven cache' \
+'help:Print this message or the help of the given subcommand(s)' \
+    )
+    _describe -t commands 'p6m purge commands' commands "$@"
+}
+(( $+functions[_p6m__help__repositories__push_commands] )) ||
+_p6m__help__repositories__push_commands() {
+    local commands; commands=()
+    _describe -t commands 'p6m help repositories push commands' commands "$@"
+}
+(( $+functions[_p6m__repositories__help__push_commands] )) ||
+_p6m__repositories__help__push_commands() {
+    local commands; commands=()
+    _describe -t commands 'p6m repositories help push commands' commands "$@"
+}
+(( $+functions[_p6m__repositories__push_commands] )) ||
+_p6m__repositories__push_commands() {
+    local commands; commands=()
+    _describe -t commands 'p6m repositories push commands' commands "$@"
+}
+(( $+functions[_p6m__help__repositories_commands] )) ||
+_p6m__help__repositories_commands() {
+    local commands; commands=(
+'pull:Pull repos for one or more organizations' \
+'push:Push repos for one or many organizations' \
+'prune:Remove local repos that no longer exist in the GitHub org' \
+'delete:Delete repos for one or more repositories' \
+    )
+    _describe -t commands 'p6m help repositories commands' commands "$@"
+}
+(( $+functions[_p6m__repositories_commands] )) ||
+_p6m__repositories_commands() {
+    local commands; commands=(
+'pull:Pull repos for one or more organizations' \
+'push:Push repos for one or many organizations' \
+'prune:Remove local repos that no longer exist in the GitHub org' \
+'delete:Delete repos for one or more repositories' \
+'help:Print this message or the help of the given subcommand(s)' \
+    )
+    _describe -t commands 'p6m repositories commands' commands "$@"
+}
+(( $+functions[_p6m__help__workstation__setup_commands] )) ||
+_p6m__help__workstation__setup_commands() {
+    local commands; commands=()
+    _describe -t commands 'p6m help workstation setup commands' commands "$@"
+}
+(( $+functions[_p6m__workstation__help__setup_commands] )) ||
+_p6m__workstation__help__setup_commands() {
+    local commands; commands=()
+    _describe -t commands 'p6m workstation help setup commands' commands "$@"
+}
+(( $+functions[_p6m__workstation__setup_commands] )) ||
+_p6m__workstation__setup_commands() {
+    local commands; commands=()
+    _describe -t commands 'p6m workstation setup commands' commands "$@"
+}
+(( $+functions[_p6m__help__sso_commands] )) ||
+_p6m__help__sso_commands() {
+    local commands; commands=(
+'aws:Only configure SSO for AWS' \
+'azure:Only configure SSO for Azure' \
+'auth0:Only configure SSO for Auth0' \
+    )
+    _describe -t commands 'p6m help sso commands' commands "$@"
+}
+(( $+functions[_p6m__sso_commands] )) ||
+_p6m__sso_commands() {
+    local commands; commands=(
+'aws:Only configure SSO for AWS' \
+'azure:Only configure SSO for Azure' \
+'auth0:Only configure SSO for Auth0' \
+'help:Print this message or the help of the given subcommand(s)' \
+    )
+    _describe -t commands 'p6m sso commands' commands "$@"
+}
+(( $+functions[_p6m__help__tilt_commands] )) ||
+_p6m__help__tilt_commands() {
+    local commands; commands=(
+'generate:Generates a Tilt configuration for an entire organization' \
+    )
+    _describe -t commands 'p6m help tilt commands' commands "$@"
+}
+(( $+functions[_p6m__tilt_commands] )) ||
+_p6m__tilt_commands() {
+    local commands; commands=(
+'generate:Generates a Tilt configuration for an entire organization' \
+'gen:Generates a Tilt configuration for an entire organization' \
+'help:Print this message or the help of the given subcommand(s)' \
+    )
+    _describe -t commands 'p6m tilt commands' commands "$@"
+}
+(( $+functions[_p6m__help__whoami_commands] )) ||
+_p6m__help__whoami_commands() {
+    local commands; commands=()
+    _describe -t commands 'p6m help whoami commands' commands "$@"
+}
+(( $+functions[_p6m__whoami_commands] )) ||
+_p6m__whoami_commands() {
+    local commands; commands=()
+    _describe -t commands 'p6m whoami commands' commands "$@"
+}
+(( $+functions[_p6m__help__workstation_commands] )) ||
+_p6m__help__workstation_commands() {
+    local commands; commands=(
+'check:Workstation Checks' \
+'setup:Workstation Setups' \
+    )
+    _describe -t commands 'p6m help workstation commands' commands "$@"
+}
+(( $+functions[_p6m__workstation_commands] )) ||
+_p6m__workstation_commands() {
+    local commands; commands=(
+'check:Workstation Checks' \
+'setup:Workstation Setups' \
+'help:Print this message or the help of the given subcommand(s)' \
+    )
+    _describe -t commands 'p6m workstation commands' commands "$@"
+}
+
+if [ "$funcstack[1]" = "_p6m" ]; then
+    _p6m "$@"
+else
+    compdef _p6m p6m
+fi
+
+--- stderr
+Generating completion file for zsh...
+

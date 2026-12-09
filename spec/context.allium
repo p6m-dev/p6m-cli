@@ -1,0 +1,218 @@
+-- allium: 3
+-- Organization context: `p6m context` writes the package-manager settings a
+-- developer needs to work with one organization (architecture/org-context.md).
+-- Externally visible behavior only (ADR 0012): the command, which organization
+-- it picks, which tools' settings it writes and which variables it needs.
+-- Behavior found only in the code stays a hole until a person decides it
+-- (ADR 0023): the pins hold it meanwhile.
+
+------------------------------------------------------------
+-- Entities
+------------------------------------------------------------
+
+-- The package managers whose settings p6m context writes.
+enum PackageTool { maven | npm | poetry | cargo }
+
+-- The artifact stores the settings can point at.
+enum ArtifactStore { artifactory | cloudsmith }
+
+-- The developer running p6m on their own machine.
+entity Developer {
+    -- the directory p6m runs in
+    directory: String
+}
+
+------------------------------------------------------------
+-- Config
+------------------------------------------------------------
+
+config {
+    -- The store p6m context writes settings for when the developer names
+    -- none with --provider (org-context.md; person's answer #59).
+    default_store: ArtifactStore = artifactory
+    -- The exit status when any p6m command reports an error (not a usage
+    -- error). It was 0 through the import (Q6; person's answer #57); work
+    -- order 25 (thing to fix #6) makes it 1 (README.md and
+    -- org-context.md, architecture revisions 18-22). Every
+    -- module uses it.
+    error_exit_status: Integer = 1
+}
+
+------------------------------------------------------------
+-- Contracts
+------------------------------------------------------------
+
+-- Where each tool's settings file is. Maven's is ~/.m2/settings.xml; the
+-- others, and how they differ by operating system, are the code's to decide.
+contract SettingsLocation {
+    path_for: (tool: PackageTool) -> String
+}
+
+-- A tool's settings for one organization and store, rendered from the
+-- template kept in the repository for that tool.
+contract SettingsTemplate {
+    render: (tool: PackageTool, store: ArtifactStore, organization: String, username: String, token: String) -> String
+}
+
+
+------------------------------------------------------------
+-- Rules
+------------------------------------------------------------
+
+-- example: switching to the organization you're in
+--   given: ARTIFACTORY_USERNAME=dev@example.com and ARTIFACTORY_IDENTITY_TOKEN=t0k are set, and the developer is in ~/orgs/acme/web
+--   when: they run p6m context
+--   then: the Maven, npm, Poetry and Cargo settings files are written for organization acme and Artifactory, with dev@example.com and t0k as the credentials
+--
+-- example: naming an organization from anywhere
+--   given: the same variables are set, and the developer is in /tmp
+--   when: they run p6m context --org acme
+--   then: the same four settings files are written for organization acme
+--
+-- example: an existing file is replaced whole
+--   given: ~/.m2/settings.xml already holds settings for another repository
+--   when: the developer runs p6m context in ~/orgs/acme
+--   then: ~/.m2/settings.xml holds only the rendered settings for acme; nothing it held before is kept
+
+rule SwitchContext {
+    when: DeveloperRunsContext(developer, organization, store)
+    requires: store = artifactory
+    requires: EnvironmentHas("ARTIFACTORY_USERNAME")
+    requires: EnvironmentHas("ARTIFACTORY_IDENTITY_TOKEN")
+    ensures: SettingsWritten(organization: organization, store: store, tools: {maven, npm, poetry, cargo}, replaces_whole: true)
+
+    lock: draft
+    modeled: no
+    from: "Moving between organizations is one command, not hand-editing settings files."
+    from: "It writes the settings for Maven, npm, Poetry and Cargo, each rendered from a template kept in the repository."
+    from: "Each file is replaced whole; nothing already in it is kept."
+    from: "For Artifactory it needs `ARTIFACTORY_USERNAME` (the developer's email address) and `ARTIFACTORY_IDENTITY_TOKEN` (an identity token generated in Artifactory)."
+}
+
+-- example: the organization comes from the directory
+--   given: the developer is in ~/orgs/acme or anywhere below it
+--   when: they run p6m context with no --org
+--   then: the organization is acme
+--
+-- example: --org wins
+--   given: the developer is in ~/orgs/acme/web
+--   when: they run p6m context --org globex
+--   then: the organization is globex
+--
+-- example: Artifactory unless the developer names a store
+--   given: the developer is in ~/orgs/acme
+--   when: they run p6m context, or p6m context --provider artifactory
+--   then: the store is Artifactory; with --provider cloudsmith (or -p cloudsmith) it is Cloudsmith
+
+rule ContextOrganization {
+    when: DeveloperAsksForContext(developer, org_flag, provider_flag)
+    ensures: DeveloperRunsContext(developer, org_flag ?? org_of(developer.directory), provider_flag ?? default_store)
+
+    lock: draft
+    modeled: no
+    from: "`p6m context` does it in one step: inside `~/orgs/<org>` it sets up that organization, and `--org` names one from anywhere."
+    from: "The directory you're in says which organization and repository you mean, so most commands need no arguments. `--org` names an organization from anywhere."
+    from: "Every repository lives at `~/orgs/<org>/<repo>`. The tool reads where you are in that tree: inside `~/orgs/<org>` you mean that organization, inside one of its repositories you mean that repository"
+    from: "`--provider` (or `-p`) chooses one, `artifactory` or `cloudsmith`; without it, the store is Artifactory."
+}
+
+-- example: Cloudsmith
+--   given: CLOUDSMITH_USERNAME and CLOUDSMITH_API_KEY are set
+--   when: the developer runs p6m context --provider cloudsmith in ~/orgs/acme
+--   then: the Maven, npm and Poetry settings are written for organization acme and Cloudsmith, and Cargo's credentials file is written in Artifactory's form, each file replaced whole
+
+rule CloudsmithContext {
+    when: DeveloperRunsContext(developer, organization, store)
+    requires: store = cloudsmith
+    requires: EnvironmentHas("CLOUDSMITH_USERNAME")
+    requires: EnvironmentHas("CLOUDSMITH_API_KEY")
+    ensures: SettingsWritten(organization: organization, store: cloudsmith, tools: {maven, npm, poetry}, replaces_whole: true)
+    ensures: CargoCredentialsWritten(organization: organization, form: artifactory, replaces_whole: true)
+
+    lock: draft
+    modeled: no
+    from: "The templates support two artifact stores, Artifactory and Cloudsmith."
+    from: "For Cloudsmith it needs `CLOUDSMITH_USERNAME` and `CLOUDSMITH_API_KEY`."
+    from: "Cargo's credentials always take Artifactory's form, even with Cloudsmith."
+    from: "Each file is replaced whole; nothing already in it is kept."
+}
+
+-- example: outside an organization's folder
+--   given: the developer is in /tmp, or in ~/orgs itself
+--   when: they run p6m context with no --org
+--   then: it reports an error, exits with error_exit_status, and writes no settings file
+
+rule ContextOutsideOrgs {
+    when: DeveloperAsksForContext(developer, org_flag, provider_flag)
+    requires: org_flag = null
+    requires: org_of(developer.directory) = null
+    ensures: ErrorReported(developer: developer, exit_status: error_exit_status)
+    ensures: NoSettingsWritten(developer: developer)
+
+    lock: draft
+    modeled: no
+    from: "`context` always needs one organization: run outside an organization's folder without `--org`, it reports an error and writes nothing."
+    from: "Like every `p6m` error, a `context` error exits with status 1."
+}
+
+-- example: a missing credential
+--   given: ARTIFACTORY_IDENTITY_TOKEN isn't set
+--   when: the developer runs p6m context in ~/orgs/acme
+--   then: it reports an error naming ARTIFACTORY_IDENTITY_TOKEN, exits with error_exit_status (1), and writes no settings file
+
+rule ContextMissingCredentials {
+    when: DeveloperRunsContext(developer, organization, store)
+    requires: store = artifactory
+    requires: not EnvironmentHas("ARTIFACTORY_USERNAME") or not EnvironmentHas("ARTIFACTORY_IDENTITY_TOKEN")
+    ensures: ErrorReported(developer: developer, exit_status: error_exit_status)
+    ensures: NoSettingsWritten(developer: developer)
+
+    lock: draft
+    modeled: no
+    from: "For Artifactory it needs `ARTIFACTORY_USERNAME` (the developer's email address) and `ARTIFACTORY_IDENTITY_TOKEN` (an identity token generated in Artifactory)."
+    from: "When a variable it needs is missing, it names the variable in an error and writes nothing."
+    from: "Like every `p6m` error, a `context` error exits with status 1."
+}
+
+-- example: a missing Cloudsmith credential
+--   given: CLOUDSMITH_API_KEY isn't set
+--   when: the developer runs p6m context --provider cloudsmith in ~/orgs/acme
+--   then: it reports an error naming CLOUDSMITH_API_KEY, exits with error_exit_status (1), and writes no settings file
+
+rule ContextMissingCloudsmithCredentials {
+    when: DeveloperRunsContext(developer, organization, store)
+    requires: store = cloudsmith
+    requires: not EnvironmentHas("CLOUDSMITH_USERNAME") or not EnvironmentHas("CLOUDSMITH_API_KEY")
+    ensures: ErrorReported(developer: developer, exit_status: error_exit_status)
+    ensures: NoSettingsWritten(developer: developer)
+
+    lock: draft
+    modeled: no
+    from: "For Cloudsmith it needs `CLOUDSMITH_USERNAME` and `CLOUDSMITH_API_KEY`."
+    from: "When a variable it needs is missing, it names the variable in an error and writes nothing."
+    from: "Like every `p6m` error, a `context` error exits with status 1."
+}
+
+------------------------------------------------------------
+-- Surfaces
+------------------------------------------------------------
+
+surface ContextCommand {
+    facing developer: Developer
+
+    exposes:
+        developer.directory
+
+    provides:
+        DeveloperAsksForContext(developer, org_flag, provider_flag)
+
+    @guarantee CommandLine
+        -- p6m context [--org ORG] [--provider|-p artifactory|cloudsmith] sets
+        -- up the organization ORG, or the one the current directory is in
+        -- under ~/orgs, for the named store (Artifactory if none).
+
+    lock: draft
+    modeled: no
+    from: "`p6m context` does it in one step: inside `~/orgs/<org>` it sets up that organization, and `--org` names one from anywhere."
+    from: "`--provider` (or `-p`) chooses one, `artifactory` or `cloudsmith`; without it, the store is Artifactory."
+}

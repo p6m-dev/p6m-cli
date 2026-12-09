@@ -1,0 +1,414 @@
+=== p6m completions --help
+exit: 0
+--- stdout
+Generate shell completions
+
+Usage: p6m completions [OPTIONS] [generator]
+
+Arguments:
+  [generator]  [possible values: bash, elvish, fish, powershell, zsh]
+
+Options:
+  -v, --verbose...  Increases logging verbosity level
+  -h, --help        Print help
+
+--- stderr
+
+=== p6m workstation --help
+exit: 0
+--- stdout
+Workstation Checks and Setup
+
+Usage: p6m workstation [OPTIONS] [COMMAND]
+
+Commands:
+  check  Workstation Checks
+  setup  Workstation Setups
+  help   Print this message or the help of the given subcommand(s)
+
+Options:
+  -v, --verbose...  Increases logging verbosity level
+  -h, --help        Print help
+
+--- stderr
+
+=== p6m workstation check --help
+exit: 0
+--- stdout
+Workstation Checks
+
+Usage: p6m workstation check [OPTIONS] [ecosystem]...
+
+Arguments:
+  [ecosystem]...  Ecosystem to check [possible values: self, core, dotnet, javascript, java, python, kubernetes]
+
+Options:
+  -v, --verbose...  Increases logging verbosity level
+  -h, --help        Print help
+
+--- stderr
+
+=== p6m workstation setup --help
+exit: 0
+--- stdout
+Workstation Setups
+
+Usage: p6m workstation setup [OPTIONS]
+
+Options:
+  -v, --verbose...  Increases logging verbosity level
+  -h, --help        Print help
+
+--- stderr
+
+=== p6m context --help
+exit: 0
+--- stdout
+Switch Organization Contexts
+
+Usage: p6m context [OPTIONS]
+
+Options:
+  -o, --org <organization-name>  The JV Organization Name
+  -p, --provider <provider>      The storage provider to activate for this context. [possible values: artifactory, cloudsmith]
+  -v, --verbose...               Increases logging verbosity level
+  -h, --help                     Print help
+
+--- stderr
+
+=== p6m jwt --help
+exit: 0
+--- stdout
+Generate JWTs
+
+Usage: p6m jwt [OPTIONS] [COMMAND]
+
+Commands:
+  insecure  Generates an INSECURE JWT for development
+  help      Print this message or the help of the given subcommand(s)
+
+Options:
+  -v, --verbose...  Increases logging verbosity level
+  -h, --help        Print help
+
+--- stderr
+
+=== p6m jwt insecure --help
+exit: 0
+--- stdout
+Generates an INSECURE JWT for development
+
+Usage: p6m jwt insecure [OPTIONS]
+
+Options:
+  -e, --expire-days <expire-days>  An integer in days that must be 1 or more [default: 1]
+  -v, --verbose...                 Increases logging verbosity level
+  -h, --help                       Print help
+
+--- stderr
+
+=== p6m open --help
+exit: 0
+--- stdout
+Open an Organization Resource
+
+Usage: p6m open [OPTIONS] [COMMAND]
+
+Commands:
+  github       Opens Github to the corresponding local repository, organization, or enterprise. [aliases: gh]
+  argocd       Opens ArgoCD to the corresponding local repository or organization [aliases: argo, acd]
+  artifactory  Opens Artifactory to the corresponding local repository or organization [aliases: af]
+  help         Print this message or the help of the given subcommand(s)
+
+Options:
+  -v, --verbose...  Increases logging verbosity level
+  -h, --help        Print help
+
+--- stderr
+
+=== p6m open github --help
+exit: 0
+--- stdout
+Opens Github to the corresponding local repository, organization, or enterprise.
+
+Usage: p6m open github [OPTIONS]
+
+Options:
+  -v, --verbose...  Increases logging verbosity level
+  -h, --help        Print help
+
+--- stderr
+
+=== p6m open argocd --help
+exit: 0
+--- stdout
+Opens ArgoCD to the corresponding local repository or organization
+
+Usage: p6m open argocd [OPTIONS]
+
+Options:
+  -v, --verbose...  Increases logging verbosity level
+  -h, --help        Print help
+
+--- stderr
+
+=== p6m open artifactory --help
+exit: 0
+--- stdout
+Opens Artifactory to the corresponding local repository or organization
+
+Usage: p6m open artifactory [OPTIONS]
+
+Options:
+  -v, --verbose...  Increases logging verbosity level
+  -h, --help        Print help
+
+--- stderr
+
+=== p6m purge --help
+exit: 0
+--- stdout
+Purge Commands
+
+Usage: p6m purge [OPTIONS] [COMMAND]
+
+Commands:
+  ide-files  Purges IDE files recursively within one or more projects.
+  maven      Purge subsets of the local Maven cache
+  help       Print this message or the help of the given subcommand(s)
+
+Options:
+  -v, --verbose...  Increases logging verbosity level
+  -h, --help        Print help
+
+--- stderr
+
+=== p6m purge ide-files --help
+exit: 0
+--- stdout
+Purges IDE files recursively within one or more projects.
+
+Usage: p6m purge ide-files [OPTIONS]
+
+Options:
+      --dry-run     
+  -v, --verbose...  Increases logging verbosity level
+  -h, --help        Print help
+
+--- stderr
+
+=== p6m purge maven --help
+exit: 0
+--- stdout
+Purge subsets of the local Maven cache
+
+Usage: p6m purge maven [OPTIONS] <path>
+
+Arguments:
+  <path>  Specifies the path to purge as a subset of the Maven coordinates.
+
+Options:
+  -v, --verbose...  Increases logging verbosity level
+  -h, --help        Print help
+
+--- stderr
+
+=== p6m repositories --help
+exit: 0
+--- stdout
+Operations on Organization repos
+
+Usage: p6m repositories [OPTIONS] [COMMAND]
+
+Commands:
+  pull   Pull repos for one or more organizations
+  push   Push repos for one or many organizations
+  prune  Remove local repos that no longer exist in the GitHub org
+  help   Print this message or the help of the given subcommand(s)
+
+Options:
+  -v, --verbose...  Increases logging verbosity level
+  -h, --help        Print help
+
+--- stderr
+
+=== p6m repositories pull --help
+exit: 0
+--- stdout
+Pull repos for one or more organizations
+
+Usage: p6m repositories pull [OPTIONS]
+
+Options:
+  -o, --org <organization-name>  The JV Organization Name
+  -p, --prune                    Prunes projects that no longer exist on Github
+  -a, --all                      Include repositories that already exist locally
+  -d, --dry-run                  Don't actually pull or prune anything
+  -v, --verbose...               Increases logging verbosity level
+  -h, --help                     Print help
+
+--- stderr
+
+=== p6m repositories push --help
+exit: 0
+--- stdout
+Push repos for one or many organizations
+
+Usage: p6m repositories push [OPTIONS]
+
+Options:
+  -a, --all         Include repositories that already contain a .git repo
+  -d, --dry-run     Don't actually push anything
+  -v, --verbose...  Increases logging verbosity level
+  -h, --help        Print help
+
+--- stderr
+
+=== p6m repositories prune --help
+exit: 0
+--- stdout
+Remove local repos that no longer exist in the GitHub org
+
+Usage: p6m repositories prune [OPTIONS]
+
+Options:
+  -o, --org <organization-name>  The JV Organization Name
+  -d, --dry-run                  Don't actually prune anything
+  -v, --verbose...               Increases logging verbosity level
+  -h, --help                     Print help
+
+--- stderr
+
+=== p6m repositories delete --help
+exit: 0
+--- stdout
+Delete repos for one or more repositories
+
+Usage: p6m repositories delete [OPTIONS]
+
+Options:
+  -d, --dry-run     Don't actually delete anything
+  -v, --verbose...  Increases logging verbosity level
+  -h, --help        Print help
+
+--- stderr
+
+=== p6m tilt --help
+exit: 0
+--- stdout
+Tilt Utilities
+
+Usage: p6m tilt [OPTIONS] [COMMAND]
+
+Commands:
+  generate  Generates a Tilt configuration for an entire organization [aliases: gen]
+  help      Print this message or the help of the given subcommand(s)
+
+Options:
+  -v, --verbose...  Increases logging verbosity level
+  -h, --help        Print help
+
+--- stderr
+
+=== p6m tilt generate --help
+exit: 0
+--- stdout
+Generates a Tilt configuration for an entire organization
+
+Usage: p6m tilt generate [OPTIONS]
+
+Options:
+  -v, --verbose...  Increases logging verbosity level
+  -h, --help        Print help
+
+--- stderr
+
+=== p6m sso --help
+exit: 0
+--- stdout
+Configure access to kubernetes clusters via SSO
+
+Usage: p6m sso [OPTIONS] [COMMAND]
+
+Commands:
+  aws    Only configure SSO for AWS
+  azure  Only configure SSO for Azure
+  auth0  Only configure SSO for Auth0
+  help   Print this message or the help of the given subcommand(s)
+
+Options:
+  -v, --verbose...  Increases logging verbosity level
+  -h, --help        Print help
+
+--- stderr
+
+=== p6m sso aws --help
+exit: 0
+--- stdout
+Only configure SSO for AWS
+
+Usage: p6m sso aws [OPTIONS]
+
+Options:
+  -v, --verbose...  Increases logging verbosity level
+  -h, --help        Print help
+
+--- stderr
+
+=== p6m sso azure --help
+exit: 0
+--- stdout
+Only configure SSO for Azure
+
+Usage: p6m sso azure [OPTIONS]
+
+Options:
+  -v, --verbose...  Increases logging verbosity level
+  -h, --help        Print help
+
+--- stderr
+
+=== p6m sso auth0 --help
+exit: 0
+--- stdout
+Only configure SSO for Auth0
+
+Usage: p6m sso auth0 [OPTIONS]
+
+Options:
+  -v, --verbose...  Increases logging verbosity level
+  -h, --help        Print help
+
+--- stderr
+
+=== p6m login --help
+exit: 0
+--- stdout
+Login to p6m services
+
+Usage: p6m login [OPTIONS]
+
+Options:
+      --org <organization-name>  The JV Organization Name
+  -r, --refresh                  Refresh access tokens
+  -v, --verbose...               Increases logging verbosity level
+  -h, --help                     Print help
+
+--- stderr
+
+=== p6m whoami --help
+exit: 0
+--- stdout
+Display information about the currently logged in user
+
+Usage: p6m whoami [OPTIONS]
+
+Options:
+  -o, --output <output>          Output format [default: default] [possible values: default, json, k8s-auth, access-token, id-token]
+      --org <organization-name>  The JV Organization Name
+      --auth <authn-app-id>      Use an application ID which contains metadata for the authentication flow (meta.p6m.dev/authn-provider)
+  -v, --verbose...               Increases logging verbosity level
+  -h, --help                     Print help
+
+--- stderr
+

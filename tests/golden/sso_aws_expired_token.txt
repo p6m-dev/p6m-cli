@@ -1,0 +1,9 @@
+exit: 1
+--- stdout
+
+--- stderr
+ERROR: sso token expired at 2001-01-01 00:00:00 UTC, try logging in?
+
+	aws sso login --sso-session p6m
+
+
