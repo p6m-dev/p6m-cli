@@ -1,0 +1,7 @@
+exit: 0
+--- stdout
+
+--- stderr
+TRACE: Considering: .
+DEBUG: Skipping: ./.hidden
+

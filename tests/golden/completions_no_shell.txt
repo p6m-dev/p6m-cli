@@ -1,0 +1,15 @@
+exit: 2
+--- stdout
+
+--- stderr
+Generate shell completions
+
+Usage: p6m completions [OPTIONS] [generator]
+
+Arguments:
+  [generator]  [possible values: bash, elvish, fish, powershell, zsh]
+
+Options:
+  -v, --verbose...  Increases logging verbosity level
+  -h, --help        Print help
+

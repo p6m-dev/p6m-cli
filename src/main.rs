@@ -22,6 +22,9 @@ use log::error;
 
 pub use auth0::*;
 
+/// Every error exits 1 (context.allium config error_exit_status).
+const ERROR_EXIT_STATUS: i32 = 1;
+
 #[tokio::main]
 async fn main() {
     let matches = cli::command().get_matches();
@@ -30,9 +33,22 @@ async fn main() {
         Ok(environment) => environment,
         Err(e) => {
             error!("{}", e);
-            return;
+            std::process::exit(ERROR_EXIT_STATUS);
         }
     };
+
+    // Only the commands that keep sign-in tokens create the state folder (StateFolderFirst).
+    let keeps_tokens = match matches.subcommand() {
+        Some(("login" | "whoami", _)) => true,
+        Some(("sso", sub)) => matches!(sub.subcommand_name(), None | Some("auth0")),
+        _ => false,
+    };
+    if keeps_tokens {
+        if let Err(e) = environment.ensure_config_dir() {
+            error!("{}", e);
+            std::process::exit(ERROR_EXIT_STATUS);
+        }
+    }
 
     let result = match matches.subcommand() {
         Some(("completions", subargs)) => completions::execute(subargs),
@@ -58,5 +74,6 @@ async fn main() {
                 .collect::<Vec<String>>()
                 .join(": ")
         );
+        std::process::exit(ERROR_EXIT_STATUS);
     }
 }

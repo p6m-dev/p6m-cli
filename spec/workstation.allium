@@ -1,0 +1,203 @@
+-- allium: 3
+-- p6m workstation (ws): checking a workstation, and the unimplemented setup
+-- (architecture/workstation-and-local-tools.md, "Checking a workstation"). Externally visible behavior only (ADR 0012):
+-- which ecosystems can be checked, what each check prints, and that checks
+-- never fail the command. During the import each is described as the code
+-- does it today, oddities included (answer #119). The
+-- detail sentences were accepted in architecture revisions 14-16.
+
+use "./context.allium" as context
+
+------------------------------------------------------------
+-- Entities
+------------------------------------------------------------
+
+-- What p6m workstation check can check, by the name it takes.
+enum Ecosystem { self | core | dotnet | javascript | java | python | kubernetes }
+
+-- How a check line is marked: 🟢 passed, 🔴 failed, 🟡 a newer p6m exists.
+enum Outcome { passed | failed | outdated }
+
+------------------------------------------------------------
+-- Config
+------------------------------------------------------------
+
+config {
+    -- Where every See: link points, followed by the check's own page.
+    docs_prefix: String = "https://developer.p6m.dev/docs/workstation"
+}
+
+------------------------------------------------------------
+-- Contracts
+------------------------------------------------------------
+
+-- The checks an ecosystem runs, in order, and each one's See: page under
+-- docs_prefix. The code decides the list; the prose names what each covers.
+contract EcosystemChecks {
+    checks: (ecosystem: Ecosystem) -> String
+    see_page: (check: String) -> String
+    -- 🟢, 🔴 or 🟡, as the Outcome comment says.
+    marker: (outcome: Outcome) -> String
+}
+
+------------------------------------------------------------
+-- Rules
+------------------------------------------------------------
+
+-- example: named ecosystems
+--   given: docker isn't on the PATH, and everything else core needs is
+--   when: the developer runs p6m workstation check core java
+--   then: stdout holds a "🔍 Checking <name>" heading for each of core's checks and then java's; Docker's line is "🔴 Docker is required, but was not found on the PATH" followed by "See: https://developer.p6m.dev/docs/workstation/core/docker/"; the exit status is 0
+--
+-- example: a tool that fails its version command
+--   given: docker --version exits 3
+--   when: the developer runs p6m ws check core
+--   then: Docker's line is "🔴 Docker was found, but returned an unexpected Status Code: 3", with its See: line
+
+rule CheckEcosystems {
+    when: DeveloperChecks(developer, ecosystems)
+    requires: ecosystems != null
+    ensures: ChecksReported(developer: developer, ecosystems: ecosystems, stream: "stdout")
+    ensures: Exited(developer: developer, status: 0)
+
+    lock: draft
+    modeled: no
+    from: "`p6m workstation check` checks that a developer's machine has what each ecosystem needs: Docker, Java, JavaScript, Python, .NET, Kubernetes and Git, and whether `p6m` itself is up to date."
+    from: "It's a check, so it reports; it changes nothing."
+    from: "`p6m workstation check` takes the ecosystems to check by name: `self`, `core`, `dotnet`, `javascript`, `java`, `python` and `kubernetes`."
+    from: "A tool passes when it's on the `PATH` and its version command succeeds."
+    from: "`core` checks Archetect and its configuration file, Git and the git author name and email, Docker, and the Artifactory variables."
+    from: "Each check prints a `🔍 Checking <name>` heading on standard output, then a line marked 🟢 when it passes, 🔴 when it fails, or 🟡 when a newer p6m is available."
+    from: "`dotnet` checks `dotnet`; `java` checks Java, Maven and `~/.m2/settings.xml`; `javascript` checks Node.js and npm; `python` checks `python3` and `pip3`; `kubernetes` checks `kubectl`, Tilt and k9s."
+}
+
+-- example: the prompt
+--   given: a terminal
+--   when: the developer runs p6m workstation check with no ecosystem
+--   then: a multi-select prompt lists the seven ecosystems with self and core chosen, and the chosen ones are checked
+--
+-- example: no terminal
+--   given: no terminal
+--   when: the developer runs p6m workstation check
+--   then: nothing is checked, nothing is printed, and the exit status is 0
+
+rule CheckPrompt {
+    when: DeveloperChecks(developer, ecosystems)
+    requires: ecosystems = null
+    ensures: EcosystemsPrompted(developer: developer, preselected: {self, core})
+
+    lock: draft
+    modeled: no
+    from: "Without a name it asks in a multi-select prompt, with `self` and `core` already chosen; without a terminal, or if the prompt is cancelled, it checks nothing."
+}
+
+-- example: a failed check doesn't fail the command
+--   given: every tool is missing
+--   when: the developer runs p6m workstation check core dotnet java javascript python kubernetes
+--   then: every check prints a 🔴 line, and the exit status is still 0
+
+rule ChecksNeverFail {
+    when: CheckFailed(developer, check)
+    ensures: CheckLinePrinted(developer: developer, check: check, outcome: failed, see: docs_prefix + "/" + EcosystemChecks.see_page(check))
+    ensures: CommandContinues(developer: developer)
+
+    lock: draft
+    modeled: no
+    from: "It's a check, so it reports; it changes nothing."
+    from: "A failing line is followed by `See:` and a page under `https://developer.p6m.dev/docs/workstation/`; a missing git author is followed instead by the `git config` commands that set it."
+    from: "A failed check never fails the command: it exits 0."
+}
+
+-- example: an empty Artifactory variable
+--   given: ARTIFACTORY_USERNAME is set and ARTIFACTORY_IDENTITY_TOKEN is set but empty
+--   when: the developer runs p6m workstation check core
+--   then: the Artifact Management Tokens check prints its 🔴 line and See: line, and then "🟢 Artifactory Tokens Found"
+--
+-- example: an empty git author
+--   given: git's user.name is set but empty
+--   when: the developer runs p6m workstation check core
+--   then: the Git User Name and Email check prints its heading and nothing else
+
+rule CoreCheckOddities {
+    when: CoreChecked(developer, token_empty, author_empty)
+    ensures: TokenCheckPrinted(developer: developer, error_then_success: token_empty)
+    ensures: AuthorCheckSilent(developer: developer, silent: author_empty)
+
+    lock: draft
+    modeled: no
+    from: "When an Artifactory variable is set but empty, `core` prints its failing line and then a success line anyway; and the git author check prints nothing when the name or email is set but empty."
+}
+
+-- example: an older p6m
+--   given: the latest p6m CLI release on GitHub is newer than the running version
+--   when: the developer runs p6m workstation check self
+--   then: it prints a 🟡 line naming both versions, and a See: line
+--
+-- example: GitHub can't be reached
+--   when: the developer runs p6m workstation check self
+--   then: it logs an ERROR line on stderr and the exit status is 0
+
+rule CheckSelf {
+    when: DeveloperChecks(developer, ecosystems)
+    requires: self in ecosystems
+    ensures: SelfVersionReported(developer: developer)
+
+    lock: draft
+    modeled: no
+    from: "`p6m workstation check` checks that a developer's machine has what each ecosystem needs: Docker, Java, JavaScript, Python, .NET, Kubernetes and Git, and whether `p6m` itself is up to date."
+    from: "`self` compares the running version with the latest p6m CLI release on GitHub; if it can't read the latest release, it logs an error and goes on."
+}
+
+-- example: workstation alone
+--   given: a terminal
+--   when: the developer runs p6m workstation (or p6m ws)
+--   then: a prompt asks Check or Setup; without a terminal nothing happens and the exit status is 0
+
+rule WorkstationPrompt {
+    when: DeveloperRunsWorkstation(developer)
+    ensures: CommandPrompted(developer: developer, choices: "Check, Setup")
+
+    lock: draft
+    modeled: no
+    from: "`p6m workstation` alone (or `p6m ws`) asks whether to check or set up."
+}
+
+-- example: setup
+--   when: the developer runs p6m workstation setup, or chooses Setup at the prompt
+--   then: stderr holds "ERROR: not implemented yet", nothing is set up, and the exit status is error_exit_status (1); it never panics
+
+rule WorkstationSetup {
+    when: DeveloperSetsUpWorkstation(developer)
+    ensures: ErrorReported(developer: developer, exit_status: context/config.error_exit_status)
+    ensures: NothingSetUp(developer: developer)
+
+    lock: draft
+    modeled: no
+    from: "`p6m workstation setup` isn't implemented: it reports the error `not implemented yet` and sets nothing up."
+    from: "`p6m workstation` alone (or `p6m ws`) asks whether to check or set up."
+}
+
+------------------------------------------------------------
+-- Surfaces
+------------------------------------------------------------
+
+surface WorkstationCommand {
+    facing developer: context/Developer
+
+    exposes:
+        developer.directory
+
+    provides:
+        DeveloperChecks(developer, ecosystems)
+        DeveloperRunsWorkstation(developer)
+        DeveloperSetsUpWorkstation(developer)
+
+    @guarantee CommandLine
+        -- p6m workstation|ws [check [self|core|dotnet|javascript|java|python|kubernetes ...] | setup].
+        -- An unknown ecosystem is a usage error (exit 2).
+
+    lock: draft
+    modeled: no
+    from: "`p6m workstation check` checks that a developer's machine has what each ecosystem needs: Docker, Java, JavaScript, Python, .NET, Kubernetes and Git, and whether `p6m` itself is up to date."
+    from: "`p6m workstation setup` isn't implemented: it reports the error `not implemented yet` and sets nothing up."
+}

@@ -1,5 +1,6 @@
 use std::fs;
 
+use anyhow::Context;
 use clap::ArgMatches;
 use globset::{Glob, GlobSetBuilder};
 use log::{debug, error, info, trace, warn};
@@ -7,8 +8,8 @@ use walkdir::{DirEntry, WalkDir};
 
 pub fn execute(matches: &ArgMatches) -> Result<(), anyhow::Error> {
     match matches.subcommand() {
-        Some(("ide-files", subargs)) => purge_ide_files(subargs),
-        Some(("maven", subargs)) => purge_maven(subargs),
+        Some(("ide-files", subargs)) => purge_ide_files(subargs)?,
+        Some(("maven", subargs)) => purge_maven(subargs)?,
         Some((command, _)) => error!("Unimplemented purge command: '{}'", command),
         None => error!("Unspecified purge command"),
     }
@@ -16,7 +17,7 @@ pub fn execute(matches: &ArgMatches) -> Result<(), anyhow::Error> {
     Ok(())
 }
 
-pub fn purge_ide_files(matches: &ArgMatches) {
+pub fn purge_ide_files(matches: &ArgMatches) -> Result<(), anyhow::Error> {
     let mut ide_files_glob_builder = GlobSetBuilder::new();
     ide_files_glob_builder.add(Glob::new("*.iml").unwrap());
     ide_files_glob_builder.add(Glob::new("**/.idea").unwrap());
@@ -35,7 +36,7 @@ pub fn purge_ide_files(matches: &ArgMatches) {
     loop {
         let entry = match it.next() {
             None => break,
-            Some(Err(err)) => panic!("Error: {}", err),
+            Some(Err(err)) => return Err(anyhow::Error::msg(format!("Error: {}", err))),
             Some(Ok(entry)) => entry,
         };
 
@@ -45,10 +46,10 @@ pub fn purge_ide_files(matches: &ArgMatches) {
             if !dry_run {
                 if path.is_file() {
                     fs::remove_file(path)
-                        .unwrap_or_else(|_| panic!("Error removing {}", path.display()));
+                        .with_context(|| format!("Error removing {}", path.display()))?;
                 } else if path.is_dir() {
                     fs::remove_dir_all(path)
-                        .unwrap_or_else(|_| panic!("Error removing directory {}", path.display()));
+                        .with_context(|| format!("Error removing directory {}", path.display()))?;
                 }
             }
             if path.is_dir() {
@@ -67,29 +68,35 @@ pub fn purge_ide_files(matches: &ArgMatches) {
 
         trace!("Considering: {}", entry.path().display());
     }
+    Ok(())
 }
 
-fn purge_maven(matches: &ArgMatches) {
+fn purge_maven(matches: &ArgMatches) -> Result<(), anyhow::Error> {
     if let Some(path) = matches.get_one::<String>("path") {
         if let Some(home_dir) = dirs::home_dir() {
             let purge_dir = &mut home_dir.clone();
             purge_dir.push(".m2/repository");
             if path.starts_with('.') || path.starts_with('/') {
-                error!("Invalid purge path '{}'.", path);
-                return;
+                return Err(anyhow::Error::msg(format!(
+                    "Invalid purge path '{}'.",
+                    path
+                )));
             }
             purge_dir.push(path.replace('.', "/"));
             if purge_dir.exists() {
                 info!("Purging Maven cache directory: {:?}", purge_dir.as_os_str());
                 fs::remove_dir_all(&purge_dir)
-                    .unwrap_or_else(|_| panic!("Error deleting {:?}", purge_dir));
+                    .with_context(|| format!("Error deleting {:?}", purge_dir))?;
             } else {
                 warn!("Maven cache directory does not exist: {:?}", purge_dir);
             }
         } else {
-            error!("Unable to obtain the location of your home directory!");
+            return Err(anyhow::Error::msg(
+                "Unable to obtain the location of your home directory!",
+            ));
         }
     }
+    Ok(())
 }
 
 fn is_hidden(entry: &DirEntry) -> bool {

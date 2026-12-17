@@ -1,0 +1,6 @@
+exit: 1
+--- stdout
+
+--- stderr
+ERROR: Unknown organizatization: missing desired organization in access token claims
+

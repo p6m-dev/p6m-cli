@@ -1,0 +1,6 @@
+exit: 0
+--- stdout
+{"kind":"ExecCredential","apiVersion":"client.authentication.k8s.io/v1beta1","spec":{"interactive":false},"status":{"expirationTimestamp":"2100-01-01T00:00:00Z","token":"eyJhbGciOiJub25lIiwidHlwIjoiSldUIn0.eyJleHAiOjQxMDI0NDQ4MDAsImVtYWlsIjoicGluQGV4YW1wbGUuY29tIiwiaHR0cHM6Ly9wNm0uZGV2L3YxL29yZyI6ImFjbWUiLCJodHRwczovL3A2bS5kZXYvdjEvb3JncyI6eyJvcmdfMTIzIjoiYWNtZSJ9LCJodHRwczovL3A2bS5kZXYvdjEvcGVybWlzc2lvbiI6WyJyZWFkOnRoaW5ncyIsIndyaXRlOnRoaW5ncyJdLCJodHRwczovL3A2bS5kZXYvdjEvcm9sZXMiOlsibWVtYmVyIl0sImh0dHBzOi8vcDZtLmRldi92MS9wZXJtaXNzaW9uL2xvZ2luL2t1YmVybmV0ZXMiOiJ0cnVlIn0.pin-signature"}}
+
+--- stderr
+

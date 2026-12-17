@@ -1,0 +1,290 @@
+-- allium: 3
+-- Signing in and clusters: p6m login, p6m whoami and p6m sso (auth0, aws,
+-- azure) (architecture/sign-in-and-clusters.md). Externally visible behavior only (ADR 0012): the token
+-- files, what each command prints and which settings files it writes.
+-- During the import each is described as the code does it today, oddities
+-- included (answer #119). The detail sentences were accepted in architecture revisions 14-15.
+--
+-- Testing: Auth0, the platform's apps API, AWS, the az CLI and Kubernetes
+-- are reached over the network or through installed tools, with no way to
+-- point them elsewhere, so these clauses can't be tested hermetically
+-- without a code change. Until then, tests reach only local preconditions
+-- (no terminal, environment variables, missing tools) and the token files
+-- under ~/.p6m/auth.
+
+use "./context.allium" as context
+
+------------------------------------------------------------
+-- Entities
+------------------------------------------------------------
+
+-- What p6m whoami --output prints.
+enum WhoamiOutput { default | json | k8s_auth | access_token | id_token }
+
+------------------------------------------------------------
+-- Config
+------------------------------------------------------------
+
+config {
+    -- The roles sso aws picks from, best first; it uses one per account.
+    aws_role_order: String = "AdministratorAccess, administrator, owner, developer"
+    -- The AWS SSO session sso aws writes and needs a cached token for.
+    aws_sso_session: String = "p6m"
+}
+
+------------------------------------------------------------
+-- Contracts
+------------------------------------------------------------
+
+-- What each whoami output prints for the saved tokens. The default and the
+-- k8s_auth shapes are in the examples; the code decides the rest.
+contract WhoamiText {
+    render: (output: WhoamiOutput) -> String
+}
+
+------------------------------------------------------------
+-- Rules
+------------------------------------------------------------
+
+-- example: tokens on disk
+--   given: the developer has signed in
+--   then: ~/.p6m/auth holds ACCESS_TOKEN, ID_TOKEN, REFRESH_TOKEN and CLIENT_ID, one raw value per file, with a folder below it for each organization and each application signed in to
+
+rule TokenFiles {
+    when: TokensSaved(developer)
+    ensures: TokenFilesWritten(developer: developer, folder: "~/.p6m/auth", per_organization: true, per_application: true)
+
+    lock: draft
+    modeled: yes
+    from: "The tool keeps the resulting tokens under `~/.p6m/auth`, with a directory for each organization and each application, and refreshes them when they expire."
+}
+
+-- example: login
+--   given: a terminal
+--   when: the developer runs p6m login
+--   then: the saved tokens are cleared, a device code sign-in runs, and then "Logged in!" and the whoami output are printed
+--
+-- example: no terminal
+--   when: the developer runs p6m login without a terminal
+--   then: the saved tokens are cleared, stderr holds "ERROR: Please re-run `p6m login`: Please run `<p6m> login` in an interactive session.", and the exit status is 1
+
+rule Login {
+    when: DeveloperLogsIn(developer, org_flag, refresh)
+    ensures: SignedIn(developer: developer, fresh: not refresh, organization: org_flag, device_code: true)
+    ensures: WhoamiPrinted(developer: developer, after: "Logged in!")
+
+    lock: draft
+    modeled: yes
+    from: "`p6m login` signs the developer in to the p6m platform interactively, with a device code."
+    from: "`p6m login` always signs in afresh: it clears the saved tokens first."
+    from: "With `-r` (`--refresh`) it refreshes them instead."
+    from: "`--org` signs in to an organization too."
+    from: "Then it prints `Logged in!` and what `whoami` prints."
+}
+
+-- example: who am I
+--   given: saved tokens for pin@example.com in organization acme with permissions read:things and write:things
+--   when: the developer runs p6m whoami
+--   then: stdout holds "Email: pin@example.com", "Organization: acme" and "Permissions: read:things, write:things"; with no organization claim only the Email line, and with no permissions "Permissions: None"
+--
+-- example: a Kubernetes credential
+--   when: the developer runs p6m whoami --org acme --output k8s-auth
+--   then: stdout holds one line of JSON: an ExecCredential (client.authentication.k8s.io/v1beta1, interactive false) with the token and its expiration timestamp
+--
+-- example: k8s-auth without --org
+--   when: the developer runs p6m whoami --output k8s-auth
+--   then: stderr holds "ERROR: --org is a required for --output k8s-auth"
+--
+-- example: an organization the token doesn't name
+--   when: the developer runs p6m whoami --org globex
+--   then: stderr holds "ERROR: Unknown organizatization: missing desired organization in access token claims"
+--
+-- example: no access token saved
+--   given: saved tokens without an access token
+--   when: the developer runs p6m whoami --output access-token
+--   then: stderr holds "ERROR: missing access token" (it said "id token" before work order 34); --output id-token's errors still say "id token"
+
+rule Whoami {
+    when: DeveloperAsksWhoami(developer, output, org_flag, auth_app)
+    ensures: TokensRefreshedOrSignedIn(developer: developer, organization: org_flag)
+    ensures: WhoamiPrinted(developer: developer, after: WhoamiText.render(output))
+
+    lock: draft
+    modeled: yes
+    from: "`p6m whoami` shows who the developer is signed in as. With `--output k8s-auth` it prints a credential in the form `kubectl` expects, so `kubectl` can call it to sign in to a cluster."
+    from: "`whoami` first refreshes the saved tokens, or signs in if it can't."
+    from: "By default it prints `Email:`, then `Organization:` if the token names one, then `Permissions:` (or `None`)."
+    from: "`--output json` prints the token's claims; `access-token` and `id-token` print the raw token, and each one's errors name its own token."
+    from: "`k8s-auth` needs `--org` and prints a Kubernetes `ExecCredential` with the token and its expiry."
+    from: "`--org` names the organization whose token to use; an organization the token doesn't name is an error, and today an organization given by id is refused too."
+}
+
+-- example: kuberlr
+--   given: KUBERLR_RESOLVING_VERSION is set
+--   when: kubectl runs p6m whoami --org acme --output k8s-auth --auth app123
+--   then: the application sign-in for app123 is skipped and the credential is printed
+
+rule WhoamiApplication {
+    when: DeveloperAsksWhoami(developer, output, org_flag, auth_app)
+    requires: auth_app != null
+    requires: output = k8s_auth
+    ensures: ApplicationSignedIn(developer: developer, application: auth_app, skipped: EnvironmentHas("KUBERLR_RESOLVING_VERSION"))
+
+    lock: draft
+    modeled: yes
+    from: "`--auth <client id>` also signs in to that application, except while `KUBERLR_RESOLVING_VERSION` is set."
+}
+
+-- example: signing in needs a terminal
+--   given: no saved tokens, or tokens that can't be refreshed, and no terminal
+--   when: the developer runs p6m whoami
+--   then: stderr holds "ERROR: Please run `<p6m> whoami` in an interactive session." and the exit status is 1
+
+rule SignInNeedsTerminal {
+    when: SignInNeeded(developer, command)
+    requires: not HasTerminal(developer)
+    ensures: ErrorReported(developer: developer, exit_status: context/config.error_exit_status)
+
+    lock: draft
+    modeled: yes
+    from: "`p6m login` signs the developer in to the p6m platform interactively, with a device code."
+    from: "Signing in needs a terminal; without one, the command reports an error."
+}
+
+-- example: sso alone
+--   when: the developer runs p6m sso
+--   then: it does what p6m sso auth0 does, and nothing for AWS or Azure; except that on failure stderr holds "ERROR: <cause>", where p6m sso auth0 prints "ERROR: Unable to SSO using Auth0: <cause>"
+--
+-- example: auth0 clusters
+--   given: saved tokens, and the platform lists application acme-dev-auth0 for organization acme with Kubernetes sign-in
+--   when: the developer runs p6m sso auth0
+--   then: ~/.kube/config gains a cluster, user and context named acme-dev.p6m, whose user runs p6m whoami --org acme --output k8s-auth; an existing entry named acme-dev.p6m is replaced, and the current context becomes acme-dev.p6m
+
+rule SsoAuth0 {
+    when: DeveloperRunsSso(developer, way)
+    requires: way = "auth0" or way = null
+    ensures: KubeFolderCreated(developer: developer)
+    ensures: KubeEntriesAdded(developer: developer, source: "auth0", replace_same_name: false)
+
+    lock: draft
+    modeled: yes
+    from: "`p6m sso` sets up access to the Kubernetes clusters available to the developer, by adding them to `~/.kube/config`."
+    from: "`auth0`: clusters reached through the platform's own sign-in."
+    from: "Plain `p6m sso` runs `auth0` only."
+    from: "Every `sso` command creates `~/.kube` first, and none of them takes an organization."
+    from: "`auth0` uses the saved sign-in, refreshing it or signing in as `whoami` does."
+    from: "An entry that already has the same name is replaced, and kubectl's current context switches to the last one added."
+    from: "For each platform application that allows Kubernetes sign-in, it adds a cluster, user and context named `<application>.p6m` to `~/.kube/config`; the user runs `p6m whoami --org <org> --output k8s-auth`, with `--auth <client id>` where the application needs it."
+}
+
+-- example: AWS variables set
+--   given: AWS_PROFILE is set (or AWS_ACCESS_KEY_ID, AWS_SECRET_ACCESS_KEY or AWS_SESSION_TOKEN)
+--   when: the developer runs p6m sso aws
+--   then: stderr holds "ERROR: AWS_PROFILE must be unset for this to work correctly." and the unset command; nothing is written
+
+rule SsoAwsRefuses {
+    when: DeveloperRunsSso(developer, way)
+    requires: way = "aws"
+    requires: EnvironmentHas("AWS_PROFILE") or EnvironmentHas("AWS_ACCESS_KEY_ID") or EnvironmentHas("AWS_SECRET_ACCESS_KEY") or EnvironmentHas("AWS_SESSION_TOKEN")
+    ensures: ErrorReported(developer: developer, exit_status: context/config.error_exit_status)
+
+    lock: draft
+    modeled: yes
+    from: "`aws` refuses to run while `AWS_PROFILE`, `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY` or `AWS_SESSION_TOKEN` is set, and says which to unset."
+}
+
+-- example: AWS
+--   given: none of the AWS variables is set
+--   when: the developer runs p6m sso aws
+--   then: ~/.aws/config is replaced whole with sso-session p6m and one profile per account, using the first role in aws_role_order the developer has
+--
+-- example: no SSO token
+--   given: no cached token for sso-session p6m, or an expired one
+--   when: the developer runs p6m sso aws
+--   then: after writing ~/.aws/config, stderr holds an ERROR naming "aws sso login --sso-session p6m"
+--
+-- example: clusters
+--   given: a valid cached token
+--   then: each account's EKS clusters are added to ~/.kube/config, and for administrator roles their virtual clusters too, replacing entries of the same name
+
+rule SsoAws {
+    when: DeveloperRunsSso(developer, way)
+    requires: way = "aws"
+    requires: not EnvironmentHas("AWS_PROFILE") and not EnvironmentHas("AWS_ACCESS_KEY_ID") and not EnvironmentHas("AWS_SECRET_ACCESS_KEY") and not EnvironmentHas("AWS_SESSION_TOKEN")
+    ensures: AwsConfigReplaced(developer: developer, session: aws_sso_session, role_order: aws_role_order)
+    ensures: KubeEntriesAdded(developer: developer, source: "aws", replace_same_name: true)
+
+    lock: draft
+    modeled: yes
+    from: "`aws`: replaces `~/.aws/config` with the developer's AWS SSO profiles, and adds the EKS clusters they can reach. It needs the AWS CLI."
+    from: "The tool also reaches virtual clusters (vcluster) inside those clusters."
+    from: "It needs the SSO token that `aws sso login --sso-session p6m` caches; when that's missing or expired, it reports an error naming the command."
+    from: "Then it adds each account's EKS clusters with the AWS CLI, and for administrator roles the virtual clusters inside them, replacing entries of the same name."
+    from: "It writes `~/.aws/config` whole, with an SSO session named `p6m` and a profile for each account, using one role per account: `AdministratorAccess`, then `administrator`, `owner` or `developer`, whichever comes first."
+}
+
+-- example: ~/.aws/config can't be written
+--   given: none of the AWS variables is set, and ~/.aws/config can't be written (a folder in its place, or no permission)
+--   when: the developer runs p6m sso aws
+--   then: stderr holds an ERROR line, the exit status is error_exit_status (1), and no cluster is added
+--
+-- (Work order 25, thing to fix #6: this was a panic.)
+
+rule SsoAwsConfigUnwritable {
+    when: AwsConfigWriteFailed(developer)
+    ensures: ErrorReported(developer: developer, exit_status: context/config.error_exit_status)
+    ensures: NoKubeEntriesAdded(developer: developer)
+
+    lock: draft
+    modeled: no
+    from: "If it can't write `~/.aws/config`, it reports an error and adds no clusters."
+    from: "An error is reported as one `ERROR: ` line, its causes joined by `: `, and the tool exits 1."
+}
+
+-- example: Azure
+--   when: the developer runs p6m sso azure
+--   then: the AKS clusters of every account az account list shows are added to ~/.kube/config
+--
+-- example: no az, or no accounts
+--   given: az isn't on the PATH, or lists no accounts
+--   when: the developer runs p6m sso azure
+--   then: stderr holds a WARN line telling them to run az login, and the exit status is 0
+
+rule SsoAzure {
+    when: DeveloperRunsSso(developer, way)
+    requires: way = "azure"
+    ensures: KubeEntriesAdded(developer: developer, source: "azure", replace_same_name: true)
+
+    lock: draft
+    modeled: yes
+    from: "`azure`: adds the AKS clusters the developer can reach. It needs the Azure CLI."
+    from: "`azure` adds the AKS clusters of every account `az account list` shows."
+    from: "Without the Azure CLI, or with no accounts, it warns the developer to run `az login`."
+}
+
+------------------------------------------------------------
+-- Surfaces
+------------------------------------------------------------
+
+surface SignInCommands {
+    facing developer: context/Developer
+
+    exposes:
+        developer.directory
+
+    provides:
+        DeveloperLogsIn(developer, org_flag, refresh)
+        DeveloperAsksWhoami(developer, output, org_flag, auth_app)
+        DeveloperRunsSso(developer, way)
+
+    @guarantee CommandLine
+        -- p6m login [--org ORG] [-r|--refresh]
+        -- p6m whoami [-o|--output default|json|k8s-auth|access-token|id-token] [--org ORG] [--auth CLIENT_ID]
+        -- p6m sso [auth0|aws|azure]
+
+    lock: draft
+    modeled: yes
+    from: "`p6m login` signs the developer in to the p6m platform interactively, with a device code."
+    from: "`p6m whoami` shows who the developer is signed in as."
+    from: "It has a subcommand for each way in:"
+}

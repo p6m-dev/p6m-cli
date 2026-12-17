@@ -202,3 +202,27 @@ pub fn org_directory(org: &str) -> PathBuf {
     result.push(org);
     result
 }
+
+/// The body `repos push` sends to `POST /orgs/{org}/repos`.
+#[derive(Clone, Eq, PartialOrd, PartialEq, Ord, Serialize)]
+pub struct OrgRepository {
+    pub(crate) org: String,
+    name: String,
+    private: bool,
+    has_wiki: bool,
+    has_issues: bool,
+    visibility: String,
+}
+
+impl From<Repository> for OrgRepository {
+    fn from(value: Repository) -> Self {
+        OrgRepository {
+            org: value.organization().name().to_string(),
+            name: value.name().to_string(),
+            private: true,
+            has_wiki: false,
+            has_issues: false,
+            visibility: "private".to_string(),
+        }
+    }
+}

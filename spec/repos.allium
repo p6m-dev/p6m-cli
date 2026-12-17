@@ -1,0 +1,335 @@
+-- allium: 3
+-- p6m repos (repositories, repo): pull, prune, push and the hidden delete
+-- (architecture/orgs-and-repositories.md, "Pulling", "Pruning", "Pushing"). Externally visible behavior only
+-- (ADR 0012): which repositories each command clones, pulls, removes,
+-- creates or deletes, what it asks, and what it reports. During the import
+-- each is described as the code does it today, oddities included
+-- (answer #119). The detail sentences were accepted in architecture revisions 14-15.
+--
+-- Testing: every GitHub call goes to api.github.com, with no way to point it
+-- elsewhere, so these clauses can't be tested hermetically without a code
+-- change. Until then, tests reach only the local preconditions: the
+-- GITHUB_TOKEN check, the folder checks, the delete refusal, prompts without
+-- a terminal, and the no-checkout path of prune.
+
+use "./context.allium" as context
+use "./orgs.allium" as orgs
+
+------------------------------------------------------------
+-- Config
+------------------------------------------------------------
+
+config {
+    -- The organization pull skips when it covers the enterprise.
+    skipped_organization: String = "p6m-dev"
+    -- The commit message push uses when it makes a folder a git repository.
+    initial_commit_message: String = "initial commit"
+}
+
+------------------------------------------------------------
+-- Contracts
+------------------------------------------------------------
+
+-- Whether repos delete may delete in an organization, given its name: the
+-- name contains "example". Work order 33 (thing to fix #14) dropped the
+-- "playstation" allowance.
+contract DeleteAllowed {
+    allowed: (organization: String) -> Boolean
+}
+
+------------------------------------------------------------
+-- Rules
+------------------------------------------------------------
+
+-- example: no token
+--   given: GITHUB_TOKEN isn't set
+--   when: the developer runs p6m repos pull, p6m repos prune --org acme or p6m repos delete
+--   then: stderr holds one line, "ERROR: GITHUB_TOKEN env variable must be set with a classic personal token. See https://developer.p6m.dev/docs/workstation: environment variable not found"; nothing else happens and the exit status is 1
+
+rule ReposNeedToken {
+    when: DeveloperRunsRepos(developer, command)
+    requires: not EnvironmentHas("GITHUB_TOKEN")
+    requires: command != "push"
+    ensures: ErrorReported(developer: developer, exit_status: context/config.error_exit_status)
+    ensures: NothingChanged(developer: developer)
+
+    lock: draft
+    modeled: no
+    from: "Every repository command needs `GITHUB_TOKEN`, a classic personal access token."
+    from: "Without it, the command reports an error that points to the developer docs at `https://developer.p6m.dev/docs/workstation`, and does nothing else."
+}
+
+-- example: repos alone
+--   when: the developer runs p6m repos
+--   then: stderr holds "ERROR: No repo command given" and the exit status is 1
+
+rule ReposAlone {
+    when: DeveloperRunsReposAlone(developer)
+    ensures: ErrorReported(developer: developer, exit_status: context/config.error_exit_status)
+
+    lock: draft
+    modeled: no
+    from: "`p6m repos` (or `p6m repo`) with no subcommand is an error."
+}
+
+-- example: pulling an organization
+--   given: GITHUB_TOKEN is set, acme has repositories web and api on GitHub, and ~/orgs/acme/web exists
+--   when: the developer runs p6m repos pull in ~/orgs/acme (or anywhere with --org acme)
+--   then: api is cloned over SSH into ~/orgs/acme/api; web is left as it is
+--
+-- example: --all
+--   given: the same
+--   when: they run p6m repos pull --all
+--   then: api is cloned and web is pulled
+--
+-- example: the enterprise
+--   given: the token sees organizations acme, globex and p6m-dev
+--   when: the developer runs p6m repos pull in ~/orgs or /tmp
+--   then: acme and globex are pulled as above; p6m-dev is skipped
+--
+-- example: dry run
+--   when: the developer runs p6m repos pull --dry-run
+--   then: it logs each clone or pull it would make, and changes nothing
+
+rule PullRepositories {
+    when: DeveloperPulls(developer, org_flag, all, dry_run, prune)
+    requires: EnvironmentHas("GITHUB_TOKEN")
+    ensures: RepositoriesPulled(developer: developer, organizations: org_flag ?? org_of(developer.directory) ?? "every organization except " + skipped_organization, missing_cloned: true, existing_pulled: all, dry_run: dry_run)
+    ensures: PruneFollows(developer: developer, when_flag: prune, dry_run: dry_run)
+
+    lock: draft
+    modeled: no
+    from: "`p6m repos pull` clones repositories from GitHub into the layout. From `~/orgs` or outside it, it covers every organization the developer has access to; inside an organization, just that one; with `--org`, the named one from anywhere."
+    from: "The enterprise means every organization the token can see except `p6m-dev`."
+    from: "By default it clones, over SSH, only the repositories missing locally, creating `~/orgs/<org>` if needed; `--all` (`-a`) also runs `git pull` in the ones already there."
+    from: "`--dry-run` (`-d`) logs what it would clone or pull and changes nothing."
+}
+
+-- example: a failed clone
+--   given: cloning api fails with exit code 128
+--   when: the developer runs p6m repos pull in ~/orgs/acme
+--   then: an ERROR line names the folder, the code and the git command to run, and the other repositories are still cloned
+
+rule PullFailureGoesOn {
+    when: CloneOrPullFailed(developer, repository)
+    ensures: ErrorLogged(developer: developer, repository: repository)
+    ensures: PullContinues(developer: developer)
+
+    lock: draft
+    modeled: no
+    from: "A clone or pull that fails is logged as an error, and the rest go on."
+}
+
+-- example: pruning
+--   given: ~/orgs/acme holds git repositories web and Old, and acme on GitHub has web and api
+--   when: the developer runs p6m repos prune in ~/orgs/acme, keeps Old selected and confirms
+--   then: ~/orgs/acme/Old is removed and logged; web stays. A folder that isn't a git repository is never offered
+--
+-- example: case doesn't matter
+--   given: ~/orgs/acme/Web is a git repository and GitHub has web
+--   when: the developer runs p6m repos prune in ~/orgs/acme
+--   then: Web isn't offered
+--
+-- example: no checkout
+--   given: GITHUB_TOKEN is set and ~/orgs/acme doesn't exist
+--   when: the developer runs p6m repos prune --org acme
+--   then: it logs "No local checkout for acme; nothing to prune." and the exit status is 0
+
+rule PruneRepositories {
+    when: DeveloperPrunes(developer, organization, dry_run)
+    requires: EnvironmentHas("GITHUB_TOKEN")
+    requires: not dry_run
+    ensures: StaleOffered(developer: developer, organization: organization, preselected: true, case_insensitive: true, git_folders_only: true)
+    ensures: StaleRemovedAfterConfirm(developer: developer, removes: true)
+
+    lock: draft
+    modeled: no
+    from: "`p6m repos prune` removes local repositories that no longer exist on GitHub, for the organization you're in or the one `--org` names. It only considers directories that are git repositories. It lists the stale ones in a multi-select prompt with all of them selected, and asks for a final confirmation before it deletes anything."
+    from: "Names are compared without regard to case."
+    from: "If the organization has no folder under `~/orgs`, there is nothing to prune."
+    from: "With `--prune` (`-p`), it then prunes as below, as a dry run too when `--dry-run` is given."
+}
+
+-- Work order 32 (thing to fix #13): a prune dry run asks nothing and
+-- removes nothing.
+--
+-- example: prune --dry-run
+--   given: the same folders as in "pruning"
+--   when: the developer runs p6m repos prune --dry-run (or -d) in ~/orgs/acme
+--   then: it logs "Would remove ~/orgs/acme/Old" as a warning, shows no prompt, and Old is still there
+--
+-- example: pull --prune --dry-run
+--   given: the same folders as in "pruning"
+--   when: the developer runs p6m repos pull --prune --dry-run in ~/orgs/acme
+--   then: it logs what it would clone or pull, then "Would remove ~/orgs/acme/Old" as a warning; no prompt, and nothing changes
+
+rule PruneDryRun {
+    when: DeveloperPrunes(developer, organization, dry_run)
+    requires: EnvironmentHas("GITHUB_TOKEN")
+    requires: dry_run
+    ensures: StaleListed(developer: developer, organization: organization, prefix: "Would remove ", level: "WARN", case_insensitive: true, git_folders_only: true)
+    ensures: NoPrompt(developer: developer)
+    ensures: NothingChanged(developer: developer)
+
+    lock: draft
+    modeled: no
+    from: "`p6m repos prune` removes local repositories that no longer exist on GitHub, for the organization you're in or the one `--org` names. It only considers directories that are git repositories."
+    from: "Names are compared without regard to case."
+    from: "With `--prune` (`-p`), it then prunes as below, as a dry run too when `--dry-run` is given."
+    from: "With `--dry-run` (`-d`), it asks nothing: it logs `Would remove <folder>` as a warning for each stale repository and removes nothing."
+    from: "`--dry-run` (`-d`) logs what it would clone or pull and changes nothing."
+}
+
+-- example: no organization to prune
+--   given: GITHUB_TOKEN is set
+--   when: the developer runs p6m repos prune in ~/orgs or /tmp, without --org
+--   then: stderr holds "ERROR: Could not determine organization. Pass --org <name> or run from within ~/orgs/<org>/." and the exit status is 1
+
+rule PruneNeedsOrganization {
+    when: DeveloperRunsPrune(developer, org_flag, dry_run)
+    requires: org_flag = null
+    requires: org_of(developer.directory) = null
+    ensures: ErrorReported(developer: developer, exit_status: context/config.error_exit_status)
+
+    lock: draft
+    modeled: no
+    from: "`p6m repos prune` removes local repositories that no longer exist on GitHub, for the organization you're in or the one `--org` names."
+    from: "From `~/orgs` or outside it without `--org`, it reports an error."
+}
+
+-- example: pushing a new repository
+--   given: ~/orgs/acme/web isn't a git repository yet
+--   when: the developer runs p6m repos push there and confirms
+--   then: acme/web is created on GitHub as private, the folder is committed as "initial commit" with origin git@github.com:acme/web.git, and its current branch is pushed
+--
+-- example: pushing from an organization
+--   given: ~/orgs/acme holds web (no .git) and api (a git repository)
+--   when: the developer runs p6m repos push in ~/orgs/acme
+--   then: the prompt offers web only (with --all, both); the chosen ones are pushed after a confirmation that defaults to no
+--
+-- example: no --org
+--   when: the developer runs p6m repos push --org acme
+--   then: it's a usage error (exit 2): push takes no --org (work order 31, thing to fix #12)
+
+rule PushRepositories {
+    when: DeveloperPushes(developer, all, dry_run)
+    requires: org_of(developer.directory) != null
+    ensures: RepositoriesPushedAfterConfirm(developer: developer, offered_existing_git: all, commit_message: initial_commit_message, private: true, dry_run: dry_run)
+
+    lock: draft
+    modeled: no
+    from: "The tool can also push local repositories to GitHub, creating them in the organization."
+    from: "`p6m repos push` works on the folder you're in; it takes no `--org`."
+    from: "Inside a repository folder it asks for confirmation (default yes), then creates the repository in the organization as private; if that fails, it warns that the repository may already exist and goes on."
+    from: "If the folder isn't a git repository yet, it runs `git init`, commits everything as `initial commit` and adds `git@github.com:<org>/<repo>.git` as `origin`."
+    from: "Then it pushes the current branch to `origin`."
+    from: "Inside an organization folder it offers the folders that aren't git repositories yet (every folder, with `--all`) in a multi-select prompt, asks for confirmation (default no), and pushes each one chosen the same way."
+    from: "`--dry-run` logs the steps and changes nothing."
+}
+
+-- example: nowhere to push from
+--   when: the developer runs p6m repos push in ~/orgs, or in /tmp
+--   then: it reports an error (at ~/orgs: "You must be within an organization or repository within ~/orgs/ for this command to work."; outside: "You must be within your local ~/orgs/ directory.") and the exit status is 1
+
+-- example: push without a token
+--   given: GITHUB_TOKEN isn't set, and the developer is in ~/orgs/acme/web with a terminal
+--   when: they run p6m repos push (with or without --dry-run) and confirm
+--   then: stderr holds the GITHUB_TOKEN error; nothing is created, committed or pushed, and the exit status is 1
+--
+-- example: push without a token, declined
+--   given: the same
+--   when: they decline the confirmation
+--   then: nothing happens and no error is reported
+
+rule PushNeedsToken {
+    when: PushReachesRepository(developer, repository)
+    requires: not EnvironmentHas("GITHUB_TOKEN")
+    ensures: ErrorReported(developer: developer, exit_status: context/config.error_exit_status)
+    ensures: NothingChanged(developer: developer)
+
+    lock: draft
+    modeled: no
+    from: "Every repository command needs `GITHUB_TOKEN`, a classic personal access token."
+    from: "It asks its questions before it checks for `GITHUB_TOKEN`; without the token, it reports the same error when it reaches the first repository to push, and pushes nothing."
+}
+
+rule PushNeedsFolder {
+    when: DeveloperPushes(developer, all, dry_run)
+    requires: org_of(developer.directory) = null
+    ensures: ErrorReported(developer: developer, exit_status: context/config.error_exit_status)
+
+    lock: draft
+    modeled: no
+    from: "At `~/orgs` or outside it, it reports an error."
+}
+
+-- example: outside ~/orgs
+--   given: GITHUB_TOKEN is set
+--   when: the developer runs p6m repos delete in /tmp, with or without --dry-run
+--   then: it deletes nothing, reports no error and exits 0; with --dry-run it first warns that it's a dry run
+
+rule DeleteOutsideOrgs {
+    when: DeveloperDeletes(developer, dry_run)
+    requires: EnvironmentHas("GITHUB_TOKEN")
+    requires: not inside_orgs(developer.directory)
+    ensures: NothingChanged(developer: developer)
+
+    lock: draft
+    modeled: no
+    from: "Outside `~/orgs` it does nothing."
+}
+
+-- example: deleting in an example organization
+--   given: GITHUB_TOKEN is set and the developer is in ~/orgs/my-example-org/web
+--   when: they run p6m repos delete and confirm
+--   then: my-example-org/web is deleted on GitHub
+--
+-- example: refused
+--   given: the developer is in ~/orgs/acme, ~/orgs/playstation-x or ~/orgs/playstation-x/web
+--   when: they run p6m repos delete
+--   then: stderr holds "ERROR: Repositories can only be deleted from 'example' organizations" and nothing is deleted
+
+rule DeleteRepositories {
+    when: DeveloperDeletes(developer, dry_run)
+    requires: EnvironmentHas("GITHUB_TOKEN")
+    requires: inside_orgs(developer.directory)
+    ensures: DeletedAfterConfirm(developer: developer, allowed: DeleteAllowed.allowed(org_of(developer.directory)), dry_run: dry_run)
+
+    lock: draft
+    modeled: no
+    from: "A hidden `p6m repos delete` deletes repositories on GitHub."
+    from: "Inside a repository folder it asks to confirm deleting that repository; inside an organization folder it offers that organization's local folders in a multi-select prompt and asks to confirm."
+    from: "It refuses with an error unless the organization's name contains `example`."
+    from: "Outside `~/orgs` it does nothing."
+    from: "`--dry-run` logs what it would delete and deletes nothing."
+}
+
+------------------------------------------------------------
+-- Surfaces
+------------------------------------------------------------
+
+surface ReposCommand {
+    facing developer: context/Developer
+
+    exposes:
+        developer.directory
+
+    provides:
+        DeveloperRunsRepos(developer, command)
+        DeveloperRunsReposAlone(developer)
+        DeveloperPulls(developer, org_flag, all, dry_run, prune)
+        DeveloperRunsPrune(developer, org_flag, dry_run)
+        DeveloperPushes(developer, all, dry_run)
+        DeveloperDeletes(developer, dry_run)
+
+    @guarantee CommandLine
+        -- p6m repositories|repos|repo
+        --   pull [--org|-o ORG] [--all|-a] [--dry-run|-d] [--prune|-p]
+        --   prune [--org|-o ORG] [--dry-run|-d]
+        --   push [--all|-a] [--dry-run|-d]
+        --   delete [--dry-run|-d]   (hidden from help)
+
+    lock: draft
+    modeled: no
+    from: "`p6m repos pull` clones repositories from GitHub into the layout."
+}

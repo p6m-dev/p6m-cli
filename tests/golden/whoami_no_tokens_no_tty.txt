@@ -1,0 +1,6 @@
+exit: 1
+--- stdout
+
+--- stderr
+ERROR: Please run `<p6m> whoami` in an interactive session.
+

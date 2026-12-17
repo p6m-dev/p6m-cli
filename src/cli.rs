@@ -73,7 +73,7 @@ pub fn command() -> Command {
                         .required(false)
                         .value_parser(value_parser!(u32).range(1..))
                         .default_value("1")
-                        .help("An integer in days that must be greater than 1")
+                        .help("An integer in days that must be 1 or more")
                 )
             )
         )
@@ -89,12 +89,6 @@ pub fn command() -> Command {
                 Command::new("argocd")
                     .visible_aliases(["argo", "acd"])
                     .about("Opens ArgoCD to the corresponding local repository or organization")
-                    .arg(
-                        Arg::new("environment")
-                            .value_parser(value_parser!(Environment))
-                            .default_value("dev")
-                            .required(false),
-                    ),
             )
             .subcommand(
                 Command::new("artifactory")
@@ -161,13 +155,6 @@ pub fn command() -> Command {
                 Command::new("push")
                     .about("Push repos for one or many organizations")
                     .arg(
-                        Arg::new("organization-name")
-                            .long("org")
-                            .short('o')
-                            .required(false)
-                            .help("The JV Organization Name")
-                    )
-                    .arg(
                         Arg::new("all")
                             .long("all")
                             .short('a')
@@ -191,6 +178,13 @@ pub fn command() -> Command {
                             .short('o')
                             .required(false)
                             .help("The JV Organization Name")
+                    )
+                    .arg(
+                        Arg::new("dry-run")
+                            .long("dry-run")
+                            .short('d')
+                            .action(clap::ArgAction::SetTrue)
+                            .help("Don't actually prune anything")
                     )
             )
             .subcommand(
@@ -287,15 +281,6 @@ pub fn command() -> Command {
             )
 }
 
-#[derive(clap::ValueEnum, Clone, Debug, PartialEq)]
-pub enum Environment {
-    Dev,
-    Staging,
-    Prod,
-}
-
-impl Environment {}
-
 #[derive(Debug, Clone)]
 pub struct P6mEnvironment {
     pub config_dir: Utf8PathBuf,
@@ -354,10 +339,14 @@ impl P6mEnvironment {
             },
         };
 
-        // Ensure this directory exist on behalf of all consumers
-        create_dir_all(environment.config_dir())?;
-
         Ok(environment)
+    }
+
+    /// Creates the state folder. Only the commands that keep sign-in tokens call this
+    /// (cli.allium StateFolderFirst, StateFolderLeftAlone).
+    pub fn ensure_config_dir(&self) -> Result<(), anyhow::Error> {
+        create_dir_all(self.config_dir())?;
+        Ok(())
     }
 
     pub fn config_dir(&self) -> &Utf8Path {
